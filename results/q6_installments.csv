@@ -1,0 +1,6 @@
+bucket_order,installments_bucket,orders,share_of_cc_orders_pct,aov,median_order_value,share_of_cc_revenue_pct,corr_installments_vs_value
+1,1 (paid in full),23358,32.1,100.62,71.53,19.4,0.370
+2,2-3,22020,30.2,134.96,111.54,24.6,0.370
+3,4-6,15696,21.6,181.69,128.00,23.6,0.370
+4,7-9,6287,8.6,267.52,179.97,13.9,0.370
+5,10+,5464,7.5,410.62,237.33,18.5,0.370

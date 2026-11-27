@@ -1,0 +1,3 @@
+delivery,orders,share_of_orders_pct,avg_review_score,pct_1_2_stars,avg_days_to_deliver,corr_delay_vs_score
+Late,6381,6.7,2.27,62.4,33.8,-0.267
+On time or early,89443,93.3,4.29,9.3,10.9,-0.267

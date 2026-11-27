@@ -1,0 +1,12 @@
+# Raw Kaggle data (CC BY-NC-SA, ~170 MB): download it yourself, see README
+csv_data
+data/raw/
+*.zip
+
+# Python / editors
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store

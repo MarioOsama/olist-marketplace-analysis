@@ -1,0 +1,5 @@
+payment_type,orders,share_of_orders_pct,revenue,share_of_revenue_pct,aov,median_order_value,avg_installments
+credit_card,72825,75.5,12099335.87,78.5,166.14,109.40,3.55
+boleto,19191,19.9,2769932.71,18.0,144.33,93.78,1.00
+voucher,2977,3.1,341938.60,2.2,114.86,81.36,1.15
+debit_card,1484,1.5,208423.11,1.4,140.45,89.63,1.00

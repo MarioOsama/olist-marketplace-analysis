@@ -1,0 +1,115 @@
+>> sql/03_quality.sql
+ order_status | orders | has_approved_at | has_delivered_date 
+--------------+--------+-----------------+--------------------
+ delivered    |  96478 |           96464 |              96470
+ shipped      |   1107 |            1107 |                  0
+ canceled     |    625 |             484 |                  6
+ unavailable  |    609 |             609 |                  0
+ invoiced     |    314 |             314 |                  0
+ processing   |    301 |             301 |                  0
+ created      |      5 |               0 |                  0
+ approved     |      2 |               2 |                  0
+(8 rows)
+
+   first_purchase    |    last_purchase    
+---------------------+---------------------
+ 2016-09-04 21:15:19 | 2018-10-17 17:30:18
+(1 row)
+
+   month    | orders | delivered_orders 
+------------+--------+------------------
+ 2016-09-01 |      4 |                1
+ 2016-10-01 |    324 |              265
+ 2016-11-01 |      0 |                0
+ 2016-12-01 |      1 |                1
+ 2017-01-01 |    800 |              750
+ 2017-02-01 |   1780 |             1653
+ 2017-03-01 |   2682 |             2546
+ 2017-04-01 |   2404 |             2303
+ 2017-05-01 |   3700 |             3546
+ 2017-06-01 |   3245 |             3135
+ 2017-07-01 |   4026 |             3872
+ 2017-08-01 |   4331 |             4193
+ 2017-09-01 |   4285 |             4150
+ 2017-10-01 |   4631 |             4478
+ 2017-11-01 |   7544 |             7289
+ 2017-12-01 |   5673 |             5513
+ 2018-01-01 |   7269 |             7069
+ 2018-02-01 |   6728 |             6555
+ 2018-03-01 |   7211 |             7003
+ 2018-04-01 |   6939 |             6798
+ 2018-05-01 |   6873 |             6749
+ 2018-06-01 |   6167 |             6099
+ 2018-07-01 |   6292 |             6159
+ 2018-08-01 |   6512 |             6351
+ 2018-09-01 |     16 |                0
+ 2018-10-01 |      4 |                0
+(26 rows)
+
+                issue                | orders 
+-------------------------------------+--------
+ delivered but no delivery date      |      8
+ not delivered but has delivery date |      6
+ handed to carrier before approval   |   1359
+ delivered before purchase           |      0
+(4 rows)
+
+ customer_ids | unique_people 
+--------------+---------------
+        99441 |         96096
+(1 row)
+
+           check_name           | orders 
+--------------------------------+--------
+ orders with no review          |    768
+ orders with no payment         |      1
+ orders with no items           |    775
+ delivered orders with no items |      0
+(4 rows)
+
+               check_name               |  n  
+----------------------------------------+-----
+ review_ids used on more than one order | 789
+ orders with more than one review       | 547
+(2 rows)
+
+ products_without_category | products 
+---------------------------+----------
+                       610 |    32951
+(1 row)
+
+             untranslated_category             
+-----------------------------------------------
+ portateis_cozinha_e_preparadores_de_alimentos
+ pc_gamer
+(2 rows)
+
+ payment_type | payments | total_value 
+--------------+----------+-------------
+ credit_card  |    76795 | 12542084.19
+ boleto       |    19784 |  2869361.27
+ voucher      |     5775 |   379436.87
+ debit_card   |     1529 |   217989.79
+ not_defined  |        3 |        0.00
+(5 rows)
+
+ zero_installments | zero_value_payments 
+-------------------+---------------------
+                 2 |                   9
+(1 row)
+
+ orders_compared | exact_match | paid_more | paid_less | paid_total  | items_total 
+-----------------+-------------+-----------+-----------+-------------+-------------
+           96477 |       96178 |       260 |        39 | 15422461.77 | 15419630.29
+(1 row)
+
+ min_price | max_price | min_freight | max_freight | free_shipping_items 
+-----------+-----------+-------------+-------------+---------------------
+      0.85 |   6735.00 |        0.00 |      409.68 |                 383
+(1 row)
+
+ customer_cities_to_fix 
+------------------------
+                      0
+(1 row)
+

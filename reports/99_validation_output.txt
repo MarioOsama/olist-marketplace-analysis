@@ -1,0 +1,64 @@
+>> sql/99_validation.sql
+ n  |                        check_name                         |  expected   |   actual    | status 
+----+-----------------------------------------------------------+-------------+-------------+--------
+  1 | item_facts revenue = order_facts revenue                  | 15419773.75 | 15419773.75 | PASS
+  2 | order_facts revenue = raw order_items of delivered orders | 15419773.75 | 15419773.75 | PASS
+  3 | order_facts has one row per delivered order               |       96478 |       96478 | PASS
+  4 | Q2 category revenue sums to total                         | 15419773.75 | 15419773.75 | PASS
+  5 | Q2 state revenue sums to total                            | 15419773.75 | 15419773.75 | PASS
+  6 | Q2 category shares sum to 100%                            |         100 |         100 | PASS
+  7 | Q1 running revenue (Aug 2018) = window total              | 15373120.01 | 15373120.01 | PASS
+  8 | Q1 monthly orders sum = window order count                |       96211 |       96211 | PASS
+  9 | Q3 delay buckets cover all reviewed+dated orders          |       95824 |       95824 | PASS
+ 10 | Q4 cohort sizes sum = first-time customers Jan17-Aug18    |       93094 |       93094 | PASS
+ 11 | Q4 customers = distinct customer_unique_id in order_facts |       93358 |       93358 | PASS
+ 12 | Q5 seller revenue sums to total                           | 15419773.75 | 15419773.75 | PASS
+ 13 | Q6 payment-type orders = delivered orders with a payment  |       96477 |       96477 | PASS
+(13 rows)
+
+ order_item_id |            seller_id             | price | freight_value 
+---------------+----------------------------------+-------+---------------
+             1 | d2374cbcbb3ca4ab1086534108cc3ab7 | 49.99 |          7.10
+             2 | d2374cbcbb3ca4ab1086534108cc3ab7 | 58.90 |          2.66
+             3 | d2374cbcbb3ca4ab1086534108cc3ab7 | 61.90 |         11.98
+             4 | d2374cbcbb3ca4ab1086534108cc3ab7 | 72.90 |          2.66
+             5 | d2374cbcbb3ca4ab1086534108cc3ab7 | 49.99 |          7.10
+             6 | d2374cbcbb3ca4ab1086534108cc3ab7 | 61.90 |         11.98
+             7 | cfb1a033743668a192316f3c6d1d2671 | 69.90 |         33.72
+             8 | d2374cbcbb3ca4ab1086534108cc3ab7 | 78.90 |          7.98
+             9 | d2374cbcbb3ca4ab1086534108cc3ab7 | 78.90 |          7.98
+            10 | cfb1a033743668a192316f3c6d1d2671 | 69.90 |         33.72
+            11 | d2374cbcbb3ca4ab1086534108cc3ab7 | 61.90 |         11.98
+(11 rows)
+
+             order_id             | items_count | revenue 
+----------------------------------+-------------+---------
+ 5a3b1c29a49756e75f1ef513383c0c12 |          11 |  853.94
+(1 row)
+
+ payment_sequential | payment_type | payment_installments | payment_value 
+--------------------+--------------+----------------------+---------------
+                  1 | credit_card  |                    1 |          0.88
+                  2 | voucher      |                    1 |          4.50
+                  3 | voucher      |                    1 |          8.25
+                  4 | voucher      |                    1 |          5.45
+                  5 | voucher      |                    1 |          8.75
+                  6 | voucher      |                    1 |          4.17
+(6 rows)
+
+             order_id             | paid_total | main_payment_type | installments | revenue 
+----------------------------------+------------+-------------------+--------------+---------
+ 009ac365164f8e06f59d18a08045f6c4 |      32.00 | voucher           |            1 |   32.00
+(1 row)
+
+            review_id             | review_score | review_creation_date 
+----------------------------------+--------------+----------------------
+ 0c8e7347f1cdd2aede37371543e3d163 |            3 | 2018-03-21 00:00:00
+ 017f0e1ea6386de662cbeba299c59ad1 |            1 | 2018-03-29 00:00:00
+(2 rows)
+
+             order_id             | review_score 
+----------------------------------+--------------
+ 02355020fd0a40a0d56df9f6ff060413 |            1
+(1 row)
+
