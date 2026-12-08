@@ -10,3 +10,6 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# Intermediate exports for the dashboard (rebuilt by run_all.sh)
+build/

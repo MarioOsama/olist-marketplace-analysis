@@ -1,4 +1,3 @@
->> sql/03_quality.sql
  order_status | orders | has_approved_at | has_delivered_date 
 --------------+--------+-----------------+--------------------
  delivered    |  96478 |           96464 |              96470
@@ -48,10 +47,10 @@
 
                 issue                | orders 
 -------------------------------------+--------
- delivered but no delivery date      |      8
- not delivered but has delivery date |      6
- handed to carrier before approval   |   1359
  delivered before purchase           |      0
+ delivered but no delivery date      |      8
+ handed to carrier before approval   |   1359
+ not delivered but has delivery date |      6
 (4 rows)
 
  customer_ids | unique_people 
@@ -61,16 +60,16 @@
 
            check_name           | orders 
 --------------------------------+--------
- orders with no review          |    768
- orders with no payment         |      1
- orders with no items           |    775
  delivered orders with no items |      0
+ orders with no items           |    775
+ orders with no payment         |      1
+ orders with no review          |    768
 (4 rows)
 
                check_name               |  n  
 ----------------------------------------+-----
- review_ids used on more than one order | 789
  orders with more than one review       | 547
+ review_ids used on more than one order | 789
 (2 rows)
 
  products_without_category | products 

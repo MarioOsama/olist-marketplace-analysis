@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # Rebuild everything from an empty database:
 #   schema -> load -> quality report -> metric views -> Q1..Q6 -> validation -> CSV export
+#   -> dashboard data (docs/assets/data.js) -> dashboard test (JS vs SQL)
 #
 # Usage (from the repo root):
 #   createdb olist            # once
 #   ./scripts/run_all.sh      # or: DB=mydb ./scripts/run_all.sh
 #
 # Needs: psql on PATH, and the Kaggle CSVs in csv_data/ (see README).
+# Optional: python3 (dashboard data) and node (dashboard test); skipped if missing.
 set -euo pipefail
 
 DB="${DB:-olist}"
 cd "$(dirname "$0")/.."
-mkdir -p results reports
+mkdir -p results reports build
 
 run() {
   echo ">> $1"
@@ -29,6 +31,7 @@ done
 run sql/99_validation.sql     > reports/99_validation_output.txt
 run sql/90_export.sql
 
+
 echo
 echo "Validation:"
 grep -E 'PASS|FAIL' reports/99_validation_output.txt
@@ -36,4 +39,20 @@ if grep -q FAIL reports/99_validation_output.txt; then
   echo "!! at least one validation check failed" >&2
   exit 1
 fi
-echo "Done. Results in results/, query outputs in reports/."
+
+# ---- dashboard (docs/index.html, published with GitHub Pages) ----
+run sql/91_dashboard_export.sql
+run sql/92_dashboard_checks.sql
+if command -v python3 > /dev/null; then
+  echo ">> scripts/build_dashboard_data.py"
+  python3 scripts/build_dashboard_data.py
+else
+  echo "!! python3 not found: skipped docs/assets/data.js" >&2
+fi
+if command -v node > /dev/null; then
+  echo ">> scripts/test_dashboard_metrics.js"
+  node scripts/test_dashboard_metrics.js
+else
+  echo "!! node not found: skipped the dashboard test" >&2
+fi
+echo "Done. Results in results/, query outputs in reports/, dashboard in docs/."

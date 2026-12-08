@@ -2,11 +2,17 @@
 
 **Multi-table PostgreSQL analysis of ~100k real e-commerce orders from Olist, a Brazilian marketplace (Sep 2016 – Aug 2018).**
 
-`PostgreSQL 16` · `CTEs` · `window functions` · `cohort analysis` · `data validation` · `Python (matplotlib) for charts`
+`PostgreSQL 16` · `CTEs` · `window functions` · `cohort analysis` · `data validation` · `Python (matplotlib) for charts` · `interactive dashboard (JavaScript)`
+
+### ▶ [Open the interactive dashboard](https://marioosama.github.io/olist-marketplace-analysis/)
+
+Filter by period, customer state and product category, and every KPI, chart and finding recalculates. The **Decisions** tab turns the recommendations into cards with evidence, owners and **what-if sliders** (e.g. "if the late rate drops to 3%, how many fewer 1–2★ reviews?").
+
+[![Dashboard overview](reports/charts/dashboard_overview.png)](https://marioosama.github.io/olist-marketplace-analysis/)
 
 ## Key findings
 
-1. **Late deliveries hurt ratings badly.** Orders that arrived after the estimated date average **2.27★ vs 4.29★** for on-time orders, and **62% of late orders get 1–2 stars** (vs 9%). 6.7% of orders are late, rising to **12% in the North/Northeast** and **19% of March 2018 orders**.
+1. **Late deliveries hurt ratings badly.** Orders that arrived after the estimated date average **2.27★ vs 4.29★** for on-time orders, and **62% of late orders get 1–2 stars** (vs 9%). 6.8% of orders are late, rising to **12% in the North/Northeast** and **19% of March 2018 orders**.
 2. **Growth comes only from new customers.** Revenue grew **2.4× year over year** (Jan–Aug 2018 vs 2017) while AOV stayed flat (~R$160). Only **3.0% of customers ever buy twice**, and fewer than 1% come back in any later month. Since January 2018, revenue has been flat at about R$1.0–1.1M a month.
 3. **Revenue is concentrated.** São Paulo state brings in **37%** of revenue, and SP+RJ+MG bring in 63%. **18 of 74 categories make 80% of revenue**, and the **top 10% of sellers make 66%**.
 
@@ -52,7 +58,9 @@ CSV ──\copy──> PostgreSQL (PKs + FKs) ──> 03 quality profiling
                                      └──> 04 base views (order_facts, item_facts: metrics defined once)
                                             └──> Q1–Q6 queries (one view per result)
                                                    ├──> 99 validation (13 reconciliation checks + 3 orders checked by hand)
-                                                   └──> results/*.csv ──> charts (matplotlib)
+                                                   ├──> results/*.csv ──> charts (matplotlib)
+                                                   └──> 91 order-level export ──> docs/assets/data.js ──> dashboard
+                                                          (92 + a Node test check the dashboard's JavaScript against SQL: 497 numbers)
 ```
 
 SQL techniques used: CTEs, `LAG`/`LEAD`, running totals and moving averages with window frames, `RANK`/`NTILE`/`ROW_NUMBER`, `PARTITION BY`, `SUM() OVER ()` for % of total, `generate_series` for gap-free months, conditional aggregation with `FILTER`, anti-joins with `NOT EXISTS`, `PERCENTILE_CONT`, `CORR`, `NULLIF` for safe division.
@@ -106,7 +114,7 @@ SQL techniques used: CTEs, `LAG`/`LEAD`, running totals and moving averages with
 
 ## Recommendations
 
-1. **Make the delivery promise reliable, starting with peak season and the North/Northeast + RJ.** Plan carrier capacity before Black Friday, and set more realistic estimates where the late rate is above 10%. *Rough size: cutting the late rate from 6.7% to 3% means ~3,500 fewer late orders, which at the observed gap (62% vs 9% 1–2★) is ~1,900 fewer 1–2★ reviews over the period.*
+1. **Make the delivery promise reliable, starting with peak season and the North/Northeast + RJ.** Plan carrier capacity before Black Friday, and set more realistic estimates where the late rate is above 10%. *Rough size: cutting the late rate from 6.8% to 3% means ~3,600 fewer late orders, which at the observed gap (62% vs 9% 1–2★) is ~1,900 fewer 1–2★ reviews over the period.*
 2. **Start a retention program.** Send post-purchase campaigns timed around the 74-day median repurchase gap, with category-based cross-sell for the top categories. *Rough size: +1 percentage point of repeat customers ≈ 930 customers × R$160 AOV ≈ R$150k extra revenue over the period, with no acquisition cost.*
 3. **Manage sellers on delivery and ratings.** Put the 47 at-risk sellers on improvement plans (late-shipment alerts, delisting thresholds), and protect the top 10% who carry two-thirds of revenue.
 4. **Keep interest-free installments for high-ticket categories**, and test whether showing installment pricing raises AOV (an A/B test, not an assumption).
@@ -134,16 +142,17 @@ pip install -r requirements.txt
 python scripts/make_charts.py        # reports/charts/*.png
 ```
 
-`run_all.sh` rebuilds everything from an empty database in about a minute and stops if any of the 13 validation checks fails. You can open each `sql/q*.sql` in DBeaver to run the queries one at a time (the loading step uses psql's `\copy`, so run that step with psql).
+`run_all.sh` rebuilds everything from an empty database in about a minute and stops if any of the 13 validation checks fails. It also rebuilds the dashboard data (`docs/assets/data.js`, needs Python) and runs the dashboard test (`node scripts/test_dashboard_metrics.js`, needs Node). To view the dashboard locally, open `docs/index.html` in a browser. You can open each `sql/q*.sql` in DBeaver to run the queries one at a time (the loading step uses psql's `\copy`, so run that step with psql).
 
 ## Repo structure
 
 ```
-sql/                01_schema, 02_load, 03_quality, 04_base_views, q1–q6, 90_export, 99_validation
+sql/                01_schema, 02_load, 03_quality, 04_base_views, q1–q6, 90_export, 99_validation,
+                    91_dashboard_export, 92_dashboard_checks
 results/            every result table as CSV
 reports/            findings_memo.md, charts/, raw query outputs (*_output.txt)
-scripts/            run_all.sh, make_charts.py
-docs/study_guide.md how each query works + interview practice
+scripts/            run_all.sh, make_charts.py, build_dashboard_data.py, test_dashboard_metrics.js
+docs/               the dashboard (index.html + assets/), served by GitHub Pages; study_guide.md
 data_quality.md     profiling findings and how each was handled
 metric_dictionary.md
 ```

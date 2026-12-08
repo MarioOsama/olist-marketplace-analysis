@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olist Marketplace Dashboard · Mario Osama</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Interactive dashboard of ~96k Olist e-commerce orders: revenue, categories, delivery vs reviews, retention, sellers, payments, and recommended decisions with what-if estimates.">
+<style>
+/* ---------- tokens (dataviz reference palette) ---------- */
+:root{
+  color-scheme: light;
+  --page:#f9f9f9; --surface:#ffffff; --surface-2:#f3f3f1; --ring:rgba(11,11,11,.10);
+  --ink:#191919; --ink-2:#666666; --ink-3:#8a8a8a;
+  --grid:#e7e7e7; --axis:#c2c2c2;
+  --s1:#257de0; --s1-soft:#84b9f3; --s1-wash:rgba(37,125,224,.10);
+  --s2:#f47230; --muted:#c9c9c4;
+  --good-ink:#006c10; --bad-ink:#b42324;
+  --p1:#dc3c3d; --p2:#f18a59; --p3:#fbb315;
+  --seq0:#f3f7fd; --seq1:#cce3fd; --seq2:#9dc8f7; --seq3:#6aabf1; --seq4:#338ced; --seq5:#2370cd; --seq6:#1757ac; --seq7:#0e3d7e;
+  --font: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919; --surface-2:#222221; --ring:rgba(255,255,255,.10);
+    --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7c7c7c;
+    --grid:#303030; --axis:#474747;
+    --s1:#338ced; --s1-soft:#1b64be; --s1-wash:rgba(51,140,237,.14);
+    --s2:#e76624; --muted:#4a4a48;
+    --good-ink:#53c556; --bad-ink:#ff7b7b;
+    --seq0:#1d2430; --seq1:#0e3d7e; --seq2:#1757ac; --seq3:#2370cd; --seq4:#338ced; --seq5:#6aabf1; --seq6:#9dc8f7; --seq7:#cce3fd;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#0b0b0b; --surface:#191919; --surface-2:#222221; --ring:rgba(255,255,255,.10);
+  --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7c7c7c;
+  --grid:#303030; --axis:#474747;
+  --s1:#338ced; --s1-soft:#1b64be; --s1-wash:rgba(51,140,237,.14);
+  --s2:#e76624; --muted:#4a4a48;
+  --good-ink:#53c556; --bad-ink:#ff7b7b;
+  --seq0:#1d2430; --seq1:#0e3d7e; --seq2:#1757ac; --seq3:#2370cd; --seq4:#338ced; --seq5:#6aabf1; --seq6:#9dc8f7; --seq7:#cce3fd;
+}
+
+/* ---------- base ---------- */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--page);color:var(--ink);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--s1)} a:hover{text-decoration:underline}
+h1{font-size:1.35rem;margin:0;font-weight:650;letter-spacing:-.01em}
+h2{font-size:1.02rem;margin:0 0 2px;font-weight:620}
+h3{font-size:.92rem;margin:14px 0 6px;font-weight:620}
+p{margin:.35rem 0 .7rem}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px;border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(12px,3vw,28px)}
+.muted{color:var(--ink-2)} .small{font-size:.84rem} .tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- header / filters / tabs ---------- */
+header.top{padding:18px 0 10px}
+header.top .row{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+header.top .sub{color:var(--ink-2);font-size:.9rem;margin-top:3px}
+.links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-size:.84rem;border:1px solid var(--ring);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer;text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:var(--s1);text-decoration:none}
+.sticky{position:sticky;top:0;z-index:30;background:var(--page);border-bottom:1px solid var(--ring)}
+.filters{display:flex;gap:10px 14px;align-items:flex-end;flex-wrap:wrap;padding:10px 0 8px}
+.filters label{display:flex;flex-direction:column;gap:3px;font-size:.74rem;color:var(--ink-2);font-weight:550}
+.filters select{font:inherit;font-size:.86rem;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:6px 8px;min-width:120px;max-width:230px}
+.filters .range{display:flex;gap:6px;align-items:center}
+.filters .scope{margin-left:auto;font-size:.82rem;color:var(--ink-2);text-align:right;min-width:220px}
+.filters .scope b{color:var(--ink)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding-bottom:0}
+nav.tabs button{font:inherit;font-size:.88rem;background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-2);padding:8px 11px 9px;cursor:pointer;white-space:nowrap;font-weight:550}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--s1)}
+nav.tabs button:hover{color:var(--ink)}
+main{padding:18px 0 60px}
+.tab[hidden]{display:none}
+.tab-intro{color:var(--ink-2);margin:0 0 14px;max-width:820px}
+
+/* ---------- cards & grid ---------- */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.span2{grid-column:span 2}
+@media (max-width:980px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.span2{grid-column:auto}.filters .scope{margin-left:0;text-align:left}.sticky{position:static}}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:16px 18px;min-width:0}
+.card .desc{color:var(--ink-2);font-size:.84rem;margin:0 0 10px}
+.card + .card{margin-top:0}
+.section{margin-top:14px}
+.tag{display:inline-block;font-size:.7rem;font-weight:600;color:var(--ink-2);border:1px solid var(--ring);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.tag.all{border-style:dashed}
+
+/* ---------- stat tiles & hero ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:12px 14px}
+.tile .label{font-size:.78rem;color:var(--ink-2)}
+.tile .value{font-size:1.45rem;font-weight:620;letter-spacing:-.01em;margin-top:2px}
+.tile .note{font-size:.76rem;color:var(--ink-2);margin-top:2px}
+.up{color:var(--good-ink)} .down{color:var(--bad-ink)}
+.hero{display:grid;grid-template-columns:minmax(260px,1fr) 2.2fr;gap:14px;align-items:stretch}
+@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .big{font-size:3.1rem;font-weight:650;letter-spacing:-.02em;line-height:1.1;margin:6px 0 4px}
+
+/* ---------- findings & decisions ---------- */
+ol.findings{margin:0;padding-left:1.2rem}
+ol.findings li{margin:.45rem 0}
+ol.findings b{font-weight:620}
+.dec-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--grid)}
+.dec-row:last-child{border-bottom:0}
+.prio{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:650;white-space:nowrap}
+.prio i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dec-row .t{font-weight:600}
+.dec-row .o{font-size:.8rem;color:var(--ink-2)}
+.dec-row .imp{font-size:.84rem;text-align:right;color:var(--ink)}
+.decision{display:flex;flex-direction:column;gap:6px}
+.decision .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.decision h2{font-size:1.06rem}
+.decision ul{margin:.2rem 0 .4rem;padding-left:1.1rem}
+.decision li{margin:.2rem 0}
+.evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:4px 0}
+.evidence div{background:var(--surface-2);border-radius:8px;padding:8px 10px}
+.evidence b{display:block;font-size:1.05rem;font-weight:620}
+.evidence span{font-size:.75rem;color:var(--ink-2)}
+.whatif{border:1px solid var(--ring);border-radius:10px;padding:10px 12px;margin-top:4px}
+.whatif label{font-size:.82rem;color:var(--ink-2);display:flex;justify-content:space-between;gap:10px}
+.whatif label b{color:var(--ink)}
+.whatif input[type=range]{width:100%;accent-color:var(--s1);margin:6px 0 4px}
+.whatif .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:4px}
+.whatif .out div{font-size:.78rem;color:var(--ink-2)}
+.whatif .out b{display:block;font-size:1.15rem;color:var(--ink);font-weight:620}
+.caveat{font-size:.78rem;color:var(--ink-2);margin:2px 0 0}
+
+/* ---------- charts ---------- */
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--font);fill:var(--ink-2);font-size:11.5px}
+.chart .val{fill:var(--ink);font-weight:600}
+.chart .grid line{stroke:var(--grid);stroke-width:1}
+.chart .axis{stroke:var(--axis);stroke-width:1}
+.chart .mark{transition:opacity .12s}
+.chart .hit{fill:transparent;cursor:default}
+.chart .hit:focus-visible{outline:none;fill:var(--s1-wash)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-2);margin:0 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.legend i.line{height:2px;border-radius:2px;width:16px}
+details.tableview{margin-top:8px}
+details.tableview summary{font-size:.8rem;color:var(--ink-2);cursor:pointer;width:max-content}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--ring);box-shadow:0 4px 18px rgba(0,0,0,.14);border-radius:8px;padding:8px 10px;font-size:.8rem;min-width:140px;max-width:280px;display:none}
+#tip .tt{font-size:.74rem;color:var(--ink-2);margin-bottom:4px}
+#tip .tr{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+#tip .tr b{font-size:.9rem;font-weight:650}
+#tip .tr span{color:var(--ink-2)}
+
+/* ---------- tables ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--grid);border-radius:10px;max-height:520px}
+table{border-collapse:collapse;width:100%;font-size:.82rem;background:var(--surface)}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2);font-weight:600;background:var(--surface-2);position:sticky;top:0;z-index:1}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--ink)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.hl td{background:var(--s1-wash);font-weight:600}
+tr:last-child td{border-bottom:0}
+.cellbar{display:inline-block;height:8px;border-radius:0 3px 3px 0;background:var(--s1);vertical-align:middle;margin-right:6px}
+.search{font:inherit;font-size:.84rem;border:1px solid var(--ring);border-radius:8px;padding:6px 10px;background:var(--surface);color:var(--ink);width:min(260px,100%)}
+.empty{padding:40px 10px;text-align:center;color:var(--ink-2)}
+.method p,.method li{max-width:860px}
+.method code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:.86em}
+footer{border-top:1px solid var(--ring);padding:16px 0 30px;color:var(--ink-2);font-size:.8rem}
+@media (max-width:720px){.dec-row{grid-template-columns:auto minmax(0,1fr)}.dec-row .imp{grid-column:2;text-align:left;color:var(--ink-2)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="row">
+      <div>
+        <h1>Olist Marketplace: Performance &amp; Retention Dashboard</h1>
+        <div class="sub">96,478 delivered orders from a Brazilian marketplace, Sep 2016 – Aug 2018 · analysis in PostgreSQL by Mario Osama</div>
+      </div>
+      <div class="links">
+        <a class="btn" href="https://github.com/MarioOsama/olist-marketplace-analysis" target="_blank" rel="noopener">GitHub repo &amp; SQL</a>
+        <a class="btn" href="https://github.com/MarioOsama/olist-marketplace-analysis/blob/main/reports/findings_memo.md" target="_blank" rel="noopener">One-page memo</a>
+        <button class="btn" id="themeBtn" type="button" aria-label="Switch light or dark theme">◐ Theme</button>
+      </div>
+    </div>
+  </header>
+</div>
+
+<div class="sticky">
+  <div class="wrap">
+    <div class="filters" role="region" aria-label="Filters">
+      <label>Period
+        <select id="fPreset" aria-label="Period preset">
+          <option value="all">All data</option>
+          <option value="y2017">2017</option>
+          <option value="ytd2018">Jan – Aug 2018</option>
+          <option value="ytd2017">Jan – Aug 2017</option>
+          <option value="bf">Black Friday month (Nov 2017)</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </label>
+      <label>From – to
+        <span class="range"><select id="fFrom" aria-label="From month"></select><select id="fTo" aria-label="To month"></select></span>
+      </label>
+      <label>Customer state
+        <select id="fState" aria-label="Customer state"></select>
+      </label>
+      <label>Product category
+        <select id="fCat" aria-label="Product category"></select>
+      </label>
+      <button class="btn" id="fReset" type="button" style="margin-bottom:1px">Reset</button>
+      <div class="scope" id="scope" aria-live="polite"></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Dashboard sections" id="tabs"></nav>
+  </div>
+</div>
+
+<div class="wrap">
+<main id="main">
+
+  <!-- OVERVIEW -->
+  <section class="tab" id="tab-overview" role="tabpanel" aria-labelledby="t-overview">
+    <div class="hero">
+      <div class="card">
+        <div class="small muted">Revenue <span class="tag" id="ovScopeTag"></span></div>
+        <div class="big" id="ovRevenue">–</div>
+        <div class="small muted" id="ovRevenueSub"></div>
+        <div class="small" id="ovYoy" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h2>Monthly revenue</h2>
+        <p class="desc">Revenue (items + freight) by purchase month. Hover a bar for details.</p>
+        <div class="chart" id="ovMonthly"></div>
+      </div>
+    </div>
+    <div class="tiles section" id="ovTiles"></div>
+    <div class="grid g2 section">
+      <div class="card">
+        <h2>What the data says</h2>
+        <p class="desc">Written from the numbers for the current filters.</p>
+        <ol class="findings" id="ovFindings"></ol>
+      </div>
+      <div class="card">
+        <h2>Recommended decisions</h2>
+        <p class="desc">Ranked by impact and effort. Open <a href="#decisions" data-goto="decisions">Decisions</a> to adjust each what-if.</p>
+        <div id="ovDecisions"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECISIONS -->
+  <section class="tab" id="tab-decisions" role="tabpanel" hidden>
+    <p class="tab-intro">Each decision shows the evidence behind it, the actions, and a what-if calculator. Move a slider to see the rough impact for the current filters. Estimates use observed averages and aren't forecasts; the limitations are under each card.</p>
+    <div class="grid g2" id="decCards"></div>
+  </section>
+
+  <!-- REVENUE -->
+  <section class="tab" id="tab-revenue" role="tabpanel" hidden>
+    <p class="tab-intro">Q1. How did revenue, orders and average order value change, and what is the month-over-month growth?</p>
+    <div class="tiles" id="revTiles"></div>
+    <div class="grid g2 section">
+      <div class="card span2"><h2>Revenue by month, with 3-month moving average</h2><p class="desc">The moving average smooths one-off spikes such as Black Friday.</p><div class="legend" id="revLegend"></div><div class="chart" id="revChart"></div><details class="tableview"><summary>Show data table</summary><div id="revTable"></div></details></div>
+      <div class="card"><h2>Orders by month</h2><p class="desc">Delivered orders by purchase month.</p><div class="chart" id="ordChart"></div></div>
+      <div class="card"><h2>Average order value by month</h2><p class="desc">Average order value stays flat, so growth comes from more orders, not bigger ones. Partial 2016 months are left out.</p><div class="chart" id="aovChart"></div></div>
+      <div class="card span2"><h2>Busiest days</h2><p class="desc">Top 10 purchase days in the selection, against the median day.</p><div id="peakTable"></div></div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES & STATES -->
+  <section class="tab" id="tab-mix" role="tabpanel" hidden>
+    <p class="tab-intro">Q2. Which product categories and customer states drive revenue, and does an 80/20 pattern hold? The category chart ignores the category filter and the state table ignores the state filter, so your selection stays visible next to the others.</p>
+    <div class="tiles" id="mixTiles"></div>
+    <div class="grid g2 section">
+      <div class="card span2"><h2>Revenue share by category</h2><p class="desc" id="catDesc"></p><div class="chart" id="catChart"></div><button class="btn small" id="catMore" type="button" style="margin-top:8px">Show all categories</button><details class="tableview"><summary>Show data table</summary><div id="catTable"></div></details></div>
+      <div class="card span2"><h2>Customer states</h2><p class="desc">Sorted by revenue; click a column header to sort. Late rate counts orders delivered after the estimated date.</p><div id="stateTable"></div></div>
+    </div>
+  </section>
+
+  <!-- DELIVERY -->
+  <section class="tab" id="tab-delivery" role="tabpanel" hidden>
+    <p class="tab-intro">Q3. How does delivery delay (actual vs estimated date) relate to the review score?</p>
+    <div class="tiles" id="delTiles"></div>
+    <div class="grid g2 section">
+      <div class="card"><h2>Average review by delivery timing</h2><p class="desc">Orders with a delivery date and a review. Under each bar: the share of 1–2★ reviews.</p><div class="legend"><span><i style="background:var(--muted)"></i>On time or early</span><span><i style="background:var(--s2)"></i>Late</span></div><div class="chart" id="bucketChart"></div><details class="tableview"><summary>Show data table</summary><div id="bucketTable"></div></details></div>
+      <div class="card"><h2>Late rate by purchase month</h2><p class="desc">Share of delivered orders that arrived after the estimated date. Partial 2016 months and months with fewer than 20 orders are left out.</p><div class="chart" id="lateMonthChart"></div><details class="tableview"><summary>Show data table</summary><div id="lateMonthTable"></div></details></div>
+      <div class="card span2"><h2>Late rate by customer state</h2><p class="desc" id="lateStateDesc"></p><div class="chart" id="lateStateChart"></div></div>
+    </div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section class="tab" id="tab-customers" role="tabpanel" hidden>
+    <p class="tab-intro">Q4. What share of customers buy more than once, and how many come back after their first purchase? A customer is one real person (<code>customer_unique_id</code>), not the per-order <code>customer_id</code>.</p>
+    <div class="tiles" id="custTiles"></div>
+    <div class="grid g2 section">
+      <div class="card span2"><h2>Cohort retention <span class="tag all">All data, not filtered</span></h2><p class="desc">Share of each first-purchase cohort that bought again N months later. Gray cells are after the end of the data (Aug 2018).</p><div class="chart" id="cohortChart"></div><details class="tableview"><summary>Show data table</summary><div id="cohortTable"></div></details></div>
+      <div class="card span2"><h2>Average retention curve <span class="tag all">All data, not filtered</span></h2><p class="desc">Weighted by cohort size; each month includes only cohorts old enough to have it.</p><div class="chart" id="curveChart"></div></div>
+    </div>
+  </section>
+
+  <!-- SELLERS -->
+  <section class="tab" id="tab-sellers" role="tabpanel" hidden>
+    <p class="tab-intro">Q5. Which sellers are top performers and which are at risk? <span class="tag all">All data, not filtered</span> Seller panels use the whole period, because the segments are defined on each seller's full history. At risk = 30+ orders and (≥15% late or &lt;3.5★). Top performer = top 10% by revenue, ≥4.2★ and ≤5% late.</p>
+    <div class="tiles" id="selTiles"></div>
+    <div class="grid g2 section">
+      <div class="card"><h2>Revenue share by seller decile</h2><p class="desc">Sellers ranked by revenue and split into 10 equal groups (decile 1 = top 10%).</p><div class="chart" id="decileChart"></div></div>
+      <div class="card"><h2>At-risk sellers</h2><p class="desc">The sellers to put on improvement plans, sorted by revenue. Seller IDs are shortened.</p><input class="search" id="sellerSearch" type="search" placeholder="Filter by ID or state…" aria-label="Filter at-risk sellers"><div id="sellerTable" style="margin-top:8px"></div></div>
+    </div>
+  </section>
+
+  <!-- PAYMENTS -->
+  <section class="tab" id="tab-payments" role="tabpanel" hidden>
+    <p class="tab-intro">Q6. How do payment type and the number of installments relate to order value? Installments exist only for credit cards.</p>
+    <div class="tiles" id="payTiles"></div>
+    <div class="grid g2 section">
+      <div class="card span2"><h2>Payment types</h2><p class="desc">By the method that paid the largest part of each order.</p><div id="payTable"></div></div>
+      <div class="card span2"><h2>Order value by number of installments</h2><p class="desc" id="instDesc"></p><div class="legend"><span><i style="background:var(--s1)"></i>Average order value</span><span><i style="background:var(--s2)"></i>Median order value</span></div><div class="chart" id="instChart"></div><details class="tableview"><summary>Show data table</summary><div id="instTable"></div></details></div>
+    </div>
+  </section>
+
+  <!-- METHOD -->
+  <section class="tab method" id="tab-method" role="tabpanel" hidden>
+    <div class="grid g2">
+      <div class="card">
+        <h2>Data &amp; scope</h2>
+        <ul>
+          <li><b>Source:</b> Brazilian E-Commerce Public Dataset by Olist (Kaggle, CC BY-NC-SA 4.0): 8 related tables, 99,441 orders.</li>
+          <li><b>Scope:</b> delivered orders only (96,478). Canceled and in-transit orders never became revenue.</li>
+          <li><b>Revenue</b> = item price + freight. <b>AOV</b> = revenue ÷ orders. <b>Late</b> = delivered after the estimated date shown at checkout.</li>
+          <li><b>Customer</b> = <code>customer_unique_id</code>, because <code>customer_id</code> changes on every order and would make the repeat rate 0%.</li>
+          <li><b>Reviews:</b> 547 orders were reviewed twice; the latest review counts.</li>
+          <li><b>2016 months are partial</b> (Nov 2016 has no orders). The written analysis uses Jan 2017 – Aug 2018 for trends.</li>
+        </ul>
+        <p class="small muted">Full definitions: <a href="https://github.com/MarioOsama/olist-marketplace-analysis/blob/main/metric_dictionary.md" target="_blank" rel="noopener">metric_dictionary.md</a> · data issues: <a href="https://github.com/MarioOsama/olist-marketplace-analysis/blob/main/data_quality.md" target="_blank" rel="noopener">data_quality.md</a></p>
+      </div>
+      <div class="card">
+        <h2>How the filters work</h2>
+        <ul>
+          <li><b>Period</b> filters by purchase month. <b>State</b> is the customer's state.</li>
+          <li><b>Category</b> keeps orders that contain at least one item of that category, and counts only that category's revenue. "AOV" then means category revenue per order.</li>
+          <li>Breakdowns don't filter themselves: the category chart ignores the category filter and the state table ignores the state filter. Your selection is highlighted instead.</li>
+          <li>Cohort retention and seller panels always use all data (marked <span class="tag all">All data, not filtered</span>).</li>
+        </ul>
+        <h2 style="margin-top:14px">How the numbers are checked</h2>
+        <ul>
+          <li>The page recalculates everything in the browser from order-level data exported by <a href="https://github.com/MarioOsama/olist-marketplace-analysis/blob/main/sql/91_dashboard_export.sql" target="_blank" rel="noopener">SQL</a>.</li>
+          <li>An automated test runs the same JavaScript in Node and compares <b>497 numbers</b> with the SQL results, unfiltered and for 5 filter combinations.</li>
+          <li>The SQL itself passes 13 reconciliation checks, plus 3 orders checked by hand.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<footer><div class="wrap" id="footer"></div></footer>
+<div id="tip" role="tooltip"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/metrics.js"></script>
+<script>
+"use strict";
+(function () {
+  const M = window.OlistMetrics;
+  const model = M.init(window.OLIST_DATA);
+  const DATA = window.OLIST_DATA;
+  const NS = "http://www.w3.org/2000/svg";
+
+  /* ================= formatting ================= */
+  const nf0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+  const nf1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const nf2 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const int = (v) => (v == null ? "–" : nf0.format(v));
+  const p1 = (v) => (v == null || !isFinite(v) ? "–" : nf1.format(v) + "%");
+  const p2 = (v) => (v == null || !isFinite(v) ? "–" : nf2.format(v) + "%");
+  const stars = (v) => (v == null ? "–" : nf2.format(v) + "★");
+  function money(v, digits) {
+    if (v == null || !isFinite(v)) return "–";
+    const a = Math.abs(v);
+    if (a >= 1e6) return "R$" + (v / 1e6).toFixed(digits == null ? 2 : digits) + "M";
+    if (a >= 1e4) return "R$" + nf0.format(v / 1e3) + "k";
+    if (a >= 1e3) return "R$" + (v / 1e3).toFixed(1) + "k";
+    return "R$" + nf0.format(v);
+  }
+  const moneyFull = (v) => (v == null ? "–" : "R$" + nf2.format(v));
+  const signed = (v, fmt) => (v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : "") + fmt(v));
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const monLabel = (key) => MONTHS[+key.slice(5, 7) - 1] + " " + key.slice(0, 4);
+  const monShort = (key) => MONTHS[+key.slice(5, 7) - 1] + " '" + key.slice(2, 4);
+  const catName = (c) => { const s = c.replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const UF = { AC:"Acre", AL:"Alagoas", AM:"Amazonas", AP:"Amapá", BA:"Bahia", CE:"Ceará", DF:"Distrito Federal", ES:"Espírito Santo", GO:"Goiás", MA:"Maranhão", MG:"Minas Gerais", MS:"Mato Grosso do Sul", MT:"Mato Grosso", PA:"Pará", PB:"Paraíba", PE:"Pernambuco", PI:"Piauí", PR:"Paraná", RJ:"Rio de Janeiro", RN:"Rio Grande do Norte", RO:"Rondônia", RR:"Roraima", RS:"Rio Grande do Sul", SC:"Santa Catarina", SE:"Sergipe", SP:"São Paulo", TO:"Tocantins" };
+  const stName = (s) => (UF[s] ? s + " · " + UF[s] : s);
+
+  /* ================= DOM helpers ================= */
+  const $ = (id) => document.getElementById(id);
+  function h(tag, attrs, children) {
+    const e = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "class") e.className = attrs[k];
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach((c) => c != null && e.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
+    return e;
+  }
+  function s(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function sText(parent, x, y, str, attrs) {
+    const t = s("text", Object.assign({ x, y }, attrs || {}), parent);
+    t.textContent = str;
+    return t;
+  }
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  /* ================= tooltip ================= */
+  const tip = $("tip");
+  function showTip(evt, title, rows) {
+    tip.textContent = "";
+    tip.appendChild(h("div", { class: "tt", text: title }));
+    rows.forEach(([label, value]) => tip.appendChild(h("div", { class: "tr" }, [h("b", { text: value }), h("span", { text: label })])));
+    tip.style.display = "block";
+    let x, y;
+    if (evt.clientX != null && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+    else { const r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+    const w = tip.offsetWidth, hgt = tip.offsetHeight;
+    let left = x + 14, top = y - hgt - 10;
+    if (left + w > window.innerWidth - 8) left = x - w - 14;
+    if (top < 8) top = y + 16;
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = top + "px";
+  }
+  const hideTip = () => { tip.style.display = "none"; };
+  function bindTip(el, title, rows, onEnter, onLeave) {
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-label", title + ": " + rows.map((r) => r[0] + " " + r[1]).join(", "));
+    const show = (e) => { showTip(e, title, rows); onEnter && onEnter(); };
+    el.addEventListener("pointermove", show);
+    el.addEventListener("focus", show);
+    el.addEventListener("pointerleave", () => { hideTip(); onLeave && onLeave(); });
+    el.addEventListener("blur", () => { hideTip(); onLeave && onLeave(); });
+  }
+
+  /* ================= chart primitives ================= */
+  function niceMax(max, ticks) {
+    if (!(max > 0)) return { max: 1, step: 1 };
+    const raw = max / ticks;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((st) => st >= raw);
+    return { max: Math.ceil(max / step) * step, step };
+  }
+  // column with 4px rounded top, square at the baseline
+  function colPath(x, y, w, hgt) {
+    const r = Math.min(4, w / 2, hgt);
+    if (hgt <= 0) return "";
+    return `M${x},${y + hgt}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hgt}Z`;
+  }
+  // horizontal bar with 4px rounded right end
+  function barPath(x, y, w, hgt) {
+    const r = Math.min(4, hgt / 2, w);
+    if (w <= 0) return "";
+    return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hgt - r}Q${x + w},${y + hgt} ${x + w - r},${y + hgt}H${x}Z`;
+  }
+  function frame(el, height) {
+    el.textContent = "";
+    const width = Math.max(280, el.clientWidth || 600);
+    const svg = s("svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "img" }, el);
+    return { svg, width, height };
+  }
+  function yAxis(svg, x0, x1, yTop, yBot, scale, fmt) {
+    const g = s("g", { class: "grid" }, svg);
+    for (let v = 0; v <= scale.max + 1e-9; v += scale.step) {
+      const y = yBot - (v / scale.max) * (yBot - yTop);
+      s("line", { x1: x0, x2: x1, y1: y, y2: y }, g);
+      sText(svg, x0 - 6, y + 4, fmt(v), { "text-anchor": "end", class: "tnum" });
+    }
+    s("line", { x1: x0, x2: x1, y1: yBot, y2: yBot, class: "axis" }, svg);
+  }
+
+  /* Vertical columns. rows: [{label, short, value, color, tip:{title, rows}}]; opts.line: [{value}] overlay */
+  function columns(el, rows, opts) {
+    opts = opts || {};
+    const height = opts.height || 260;
+    const { svg, width } = frame(el, height);
+    svg.setAttribute("aria-label", opts.aria || "Column chart");
+    const ml = opts.ml || 58, mr = 8, mt = 18, mb = opts.mb || 30;
+    const maxV = Math.max(...rows.map((r) => r.value || 0), ...(opts.line || []).map((v) => v || 0));
+    const sc = opts.scale || niceMax(maxV * 1.05, 4);
+    yAxis(svg, ml, width - mr, mt, height - mb, sc, opts.yFmt || int);
+    const band = (width - ml - mr) / Math.max(1, rows.length);
+    const bw = Math.min(24, Math.max(2, band - 2));
+    const every = Math.max(1, Math.ceil(rows.length / Math.floor((width - ml) / (opts.labelW || 44))));
+    const marks = [];
+    rows.forEach((r, i) => {
+      const x = ml + i * band + (band - bw) / 2;
+      const hh = ((r.value || 0) / sc.max) * (height - mt - mb);
+      const p = s("path", { d: colPath(x, height - mb - hh, bw, hh), fill: r.color || "var(--s1)", class: "mark" }, svg);
+      marks.push(p);
+      if (r.inLabel && hh > 30 && bw >= 22) {
+        sText(svg, x + bw / 2, height - mb - 8, r.inLabel, { "text-anchor": "middle", style: "fill:#fff;font-size:10.5px;font-weight:600" });
+      }
+      if (r.topLabel) sText(svg, x + bw / 2, height - mb - hh - 6, r.topLabel, { "text-anchor": "middle", class: "val" });
+      if (i % every === 0 || opts.allLabels) {
+        const lines = String(opts.allLabels ? r.label : r.short || r.label).split("\n");
+        lines.forEach((ln, j) => sText(svg, ml + i * band + band / 2, height - mb + 15 + j * 12, ln, { "text-anchor": "middle" }));
+      }
+    });
+    if (opts.line) {
+      const pts = opts.line.map((v, i) => (v == null ? null : [ml + i * band + band / 2, height - mb - (v / sc.max) * (height - mt - mb)]));
+      const d = pts.filter(Boolean).map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+      s("path", { d, fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.75 }, svg);
+    }
+    // hit targets: full band height
+    rows.forEach((r, i) => {
+      if (!r.tip) return;
+      const hit = s("rect", { x: ml + i * band, y: mt, width: band, height: height - mt - mb, class: "hit" }, svg);
+      bindTip(hit, r.tip.title, r.tip.rows, () => marks.forEach((m, j) => m.style.opacity = j === i ? 1 : 0.45), () => marks.forEach((m) => m.style.opacity = 1));
+    });
+  }
+
+  /* Line chart with crosshair (single series). rows: [{label, short, value}] */
+  function line(el, rows, opts) {
+    opts = opts || {};
+    const height = opts.height || 240;
+    const { svg, width } = frame(el, height);
+    svg.setAttribute("aria-label", opts.aria || "Line chart");
+    const ml = opts.ml || 46, mr = 14, mt = 16, mb = 30;
+    const vals = rows.map((r) => r.value).filter((v) => v != null);
+    const sc = niceMax(Math.max(...vals, opts.minMax || 0) * 1.08, 4);
+    yAxis(svg, ml, width - mr, mt, height - mb, sc, opts.yFmt || int);
+    const xs = (i) => ml + (rows.length === 1 ? (width - ml - mr) / 2 : (i * (width - ml - mr)) / (rows.length - 1));
+    const ys = (v) => height - mb - (v / sc.max) * (height - mt - mb);
+    const every = Math.max(1, Math.ceil(rows.length / Math.floor((width - ml) / 48)));
+    rows.forEach((r, i) => { if (i % every === 0) sText(svg, xs(i), height - mb + 15, r.short || r.label, { "text-anchor": "middle" }); });
+    if (opts.ref != null) {
+      const y = ys(opts.ref);
+      s("line", { x1: ml, x2: width - mr, y1: y, y2: y, stroke: "var(--ink-3)", "stroke-width": 1, "stroke-dasharray": "0" , opacity: .6}, svg);
+      sText(svg, width - mr, y - 5, opts.refLabel || "", { "text-anchor": "end", style: "font-size:10.5px" });
+    }
+    let d = "", pen = false;
+    rows.forEach((r, i) => {
+      if (r.value == null) { pen = false; return; }
+      d += (pen ? "L" : "M") + xs(i).toFixed(1) + "," + ys(r.value).toFixed(1); pen = true;
+    });
+    s("path", { d: d + "", fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    // emphasise max point
+    let mi = -1; rows.forEach((r, i) => { if (r.value != null && (mi < 0 || r.value > rows[mi].value)) mi = i; });
+    if (mi >= 0) {
+      s("circle", { cx: xs(mi), cy: ys(rows[mi].value), r: 4.5, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+      sText(svg, xs(mi), ys(rows[mi].value) - 10, (opts.labelFmt || opts.yFmt || int)(rows[mi].value), { "text-anchor": "middle", class: "val" });
+    }
+    // crosshair layer
+    const cross = s("line", { y1: mt, y2: height - mb, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" }, svg);
+    const dot = s("circle", { r: 4.5, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }, svg);
+    const layer = s("rect", { x: ml, y: mt, width: width - ml - mr, height: height - mt - mb, class: "hit", tabindex: 0, "aria-label": opts.aria || "chart" }, svg);
+    const pick = (e) => {
+      const r = svg.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / r.width) * width;
+      let best = 0, bd = Infinity;
+      rows.forEach((_, i) => { const dd = Math.abs(xs(i) - px); if (dd < bd) { bd = dd; best = i; } });
+      return best;
+    };
+    const show = (e, i) => {
+      const row = rows[i];
+      cross.setAttribute("x1", xs(i)); cross.setAttribute("x2", xs(i)); cross.setAttribute("visibility", "visible");
+      if (row.value != null) { dot.setAttribute("cx", xs(i)); dot.setAttribute("cy", ys(row.value)); dot.setAttribute("visibility", "visible"); }
+      showTip(e, row.label, row.tipRows || [[opts.name || "Value", (opts.labelFmt || opts.yFmt || int)(row.value)]]);
+    };
+    layer.addEventListener("pointermove", (e) => show(e, pick(e)));
+    let ki = rows.length - 1;
+    layer.addEventListener("focus", (e) => show(e, ki));
+    layer.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") ki = Math.max(0, ki - 1); else if (e.key === "ArrowRight") ki = Math.min(rows.length - 1, ki + 1); else return;
+      e.preventDefault(); show({ target: layer, type: "focus" }, ki);
+    });
+    const hide = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); hideTip(); };
+    layer.addEventListener("pointerleave", hide); layer.addEventListener("blur", hide);
+  }
+
+  /* Horizontal bars. rows: [{label, value, valueText, color, tip}] */
+  function hbars(el, rows, opts) {
+    opts = opts || {};
+    const rowH = opts.rowH || 24;
+    const mt = 4, mb = 4;
+    const height = mt + mb + rows.length * rowH;
+    const { svg, width } = frame(el, height);
+    svg.setAttribute("aria-label", opts.aria || "Bar chart");
+    const longest = Math.max(...rows.map((r) => r.label.length));
+    const ml = Math.min(width * 0.42, Math.max(70, longest * 6.6 + 10));
+    const valW = opts.valW || 70;
+    const maxV = Math.max(...rows.map((r) => r.value || 0)) || 1;
+    const scaleW = width - ml - valW;
+    s("line", { x1: ml, x2: ml, y1: mt, y2: height - mb, class: "axis" }, svg);
+    rows.forEach((r, i) => {
+      const y = mt + i * rowH;
+      const bh = Math.min(16, rowH - 6);
+      const w = Math.max(0, ((r.value || 0) / maxV) * scaleW);
+      let lab = r.label;
+      if (lab.length * 6.6 > ml - 10) lab = lab.slice(0, Math.floor((ml - 14) / 6.6)) + "…";
+      sText(svg, ml - 8, y + rowH / 2 + 4, lab, { "text-anchor": "end", style: r.bold ? "fill:var(--ink);font-weight:650" : null });
+      const p = s("path", { d: barPath(ml + 1, y + (rowH - bh) / 2, w, bh), fill: r.color || "var(--s1)", class: "mark" }, svg);
+      sText(svg, ml + 1 + w + 6, y + rowH / 2 + 4, r.valueText, { class: "tnum", style: r.bold ? "fill:var(--ink);font-weight:650" : "fill:var(--ink)" });
+      if (r.tip) {
+        const hit = s("rect", { x: 0, y, width, height: rowH, class: "hit" }, svg);
+        bindTip(hit, r.tip.title, r.tip.rows, () => (p.style.opacity = 0.7), () => (p.style.opacity = 1));
+      }
+    });
+  }
+
+  /* Grouped columns, 2 series. groups: [{label, a, b}] */
+  function grouped(el, groups, opts) {
+    const height = opts.height || 260;
+    const { svg, width } = frame(el, height);
+    svg.setAttribute("aria-label", opts.aria);
+    const ml = 58, mr = 8, mt = 20, mb = 34;
+    const sc = niceMax(Math.max(...groups.flatMap((g) => [g.a || 0, g.b || 0])) * 1.1, 4);
+    yAxis(svg, ml, width - mr, mt, height - mb, sc, opts.yFmt);
+    const band = (width - ml - mr) / groups.length;
+    const bw = Math.min(24, (band - 12) / 2);
+    groups.forEach((g, i) => {
+      const cx = ml + i * band + band / 2;
+      [["a", "var(--s1)", -1], ["b", "var(--s2)", 1]].forEach(([k, color, side]) => {
+        const v = g[k] || 0;
+        const hh = (v / sc.max) * (height - mt - mb);
+        const x = side < 0 ? cx - bw - 1 : cx + 1;
+        s("path", { d: colPath(x, height - mb - hh, bw, hh), fill: color }, svg);
+        if (k === "a") sText(svg, x + bw / 2, height - mb - hh - 6, opts.labelFmt(v), { "text-anchor": "middle", class: "val", style: "font-size:10.5px" });
+      });
+      sText(svg, cx, height - mb + 15, g.label, { "text-anchor": "middle" });
+      if (g.sub) sText(svg, cx, height - mb + 28, g.sub, { "text-anchor": "middle", style: "font-size:10.5px" });
+      const hit = s("rect", { x: ml + i * band, y: mt, width: band, height: height - mt - mb, class: "hit" }, svg);
+      bindTip(hit, g.tip.title, g.tip.rows);
+    });
+  }
+
+  /* Cohort heatmap */
+  function heatmap(el, cohorts) {
+    const byCohort = new Map();
+    cohorts.forEach((c) => { if (!byCohort.has(c.cohort)) byCohort.set(c.cohort, { size: c.size, cells: {} }); byCohort.get(c.cohort).cells[c.m] = c; });
+    const keys = [...byCohort.keys()].sort();
+    const last = "2018-08-01";
+    const monthsBetween = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
+    const cols = 12, cellH = 22, ml = 150, mt = 22, mb = 26;
+    const height = mt + mb + keys.length * cellH;
+    const { svg, width } = frame(el, height);
+    svg.setAttribute("aria-label", "Cohort retention heatmap");
+    const cw = (width - ml - 8) / cols;
+    const ramp = ["--seq0","--seq1","--seq2","--seq3","--seq4","--seq5","--seq6","--seq7"].map(css);
+    const colorFor = (v) => ramp[Math.min(ramp.length - 1, Math.floor((v / 0.8) * (ramp.length - 1) + 0.5))];
+    for (let m = 1; m <= cols; m++) sText(svg, ml + (m - 0.5) * cw, mt - 8, String(m), { "text-anchor": "middle" });
+    sText(svg, ml + (cols * cw) / 2, height - 6, "Months after first purchase", { "text-anchor": "middle" });
+    keys.forEach((k, r) => {
+      const y = mt + r * cellH;
+      const co = byCohort.get(k);
+      sText(svg, ml - 8, y + cellH / 2 + 4, monLabel(k) + "  (n=" + int(co.size) + ")", { "text-anchor": "end", class: "tnum" });
+      for (let m = 1; m <= cols; m++) {
+        const x = ml + (m - 1) * cw;
+        const observable = monthsBetween(k, last) >= m;
+        const c = co.cells[m];
+        const v = c ? c.pct : 0;
+        const rect = s("rect", { x: x + 1, y: y + 1, width: cw - 2, height: cellH - 2, rx: 3, fill: observable ? colorFor(v) : "var(--surface-2)" }, svg);
+        if (observable) {
+          if (cw > 34) sText(svg, x + cw / 2, y + cellH / 2 + 4, v.toFixed(2), { "text-anchor": "middle", style: `font-size:10px;fill:${v >= 0.45 ? "#fff" : "var(--ink)"}` });
+          bindTip(rect, monLabel(k) + " cohort · month " + m, [["came back", p2(v)], ["customers", int(c ? c.active : 0) + " of " + int(co.size)]]);
+        }
+      }
+    });
+  }
+
+  /* ================= tables ================= */
+  function table(el, columns, rows, opts) {
+    opts = opts || {};
+    el.textContent = "";
+    let sortKey = opts.sortKey, dir = opts.dir || -1;
+    const wrap = h("div", { class: "table-wrap" });
+    const tbl = h("table");
+    const thead = h("thead"), tbody = h("tbody");
+    const tr = h("tr");
+    columns.forEach((c) => {
+      const th = h("th", { class: (c.num ? "num " : "") + (opts.sortable ? "sortable" : ""), text: c.label, scope: "col" });
+      if (opts.sortable) th.addEventListener("click", () => { dir = sortKey === c.key ? -dir : (c.num ? -1 : 1); sortKey = c.key; draw(); });
+      tr.appendChild(th);
+    });
+    thead.appendChild(tr); tbl.appendChild(thead); tbl.appendChild(tbody); wrap.appendChild(tbl); el.appendChild(wrap);
+    function draw() {
+      const data = rows.slice();
+      if (sortKey) data.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * dir; });
+      tbody.textContent = "";
+      const maxBar = opts.barKey ? Math.max(...data.map((d) => d[opts.barKey] || 0)) : 0;
+      data.forEach((d) => {
+        const row = h("tr", { class: opts.highlight && opts.highlight(d) ? "hl" : "" });
+        columns.forEach((c) => {
+          const td = h("td", { class: c.num ? "num" : "" });
+          if (opts.barKey && c.key === opts.barKey) {
+            td.appendChild(h("span", { class: "cellbar", style: `width:${Math.round(((d[c.key] || 0) / maxBar) * 60)}px` }));
+          }
+          td.appendChild(document.createTextNode(c.fmt ? c.fmt(d[c.key], d) : d[c.key] == null ? "–" : String(d[c.key])));
+          row.appendChild(td);
+        });
+        tbody.appendChild(row);
+      });
+    }
+    draw();
+  }
+  function tiles(el, list) {
+    el.textContent = "";
+    list.forEach((t) => {
+      const v = h("div", { class: "value", text: t.value });
+      el.appendChild(h("div", { class: "tile" }, [h("div", { class: "label", text: t.label }), v, t.note ? h("div", { class: "note " + (t.noteClass || ""), text: t.note }) : null]));
+    });
+  }
+
+  /* ================= state: filters, tabs, what-ifs ================= */
+  const TABS = [["overview","Overview"],["decisions","Decisions"],["revenue","Revenue & growth"],["mix","Categories & states"],["delivery","Delivery & reviews"],["customers","Customers & retention"],["sellers","Sellers"],["payments","Payments"],["method","Method & data"]];
+  const LAST = model.months.length - 1;
+  const mi = (key) => model.months.indexOf(key);
+  const PRESETS = { all: [0, LAST], y2017: [mi("2017-01"), mi("2017-12")], ytd2018: [mi("2018-01"), LAST], ytd2017: [mi("2017-01"), mi("2017-08")], bf: [mi("2017-11"), mi("2017-11")] };
+  const F = { from: 0, to: LAST, state: null, category: null };
+  const W = { late: 3.0, pp: 1.0, sellers: 50, uplift: 3 };
+  let active = "overview";
+  let R = null;      // computed results for current filters
+  const rendered = new Set();
+
+  function compute() {
+    const sel = M.select(model, F);
+    R = { sel, k: M.kpis(model, sel) };
+    if (!R.k.orders) return;
+    R.monthly = M.monthly(model, F);
+    R.yoy = M.yoy(model, F);
+    R.peak = M.peakDays(model, sel, 10);
+    R.cats = M.categories(model, F);
+    R.states = M.states(model, F);
+    R.del = M.delivery(model, sel);
+    R.lateMonth = M.lateByMonth(model, F);
+    R.pay = M.payments(model, sel);
+  }
+
+  /* ---------- filter controls ---------- */
+  function fillControls() {
+    const from = $("fFrom"), to = $("fTo");
+    model.months.forEach((m, i) => { from.appendChild(h("option", { value: i, text: monLabel(m) })); to.appendChild(h("option", { value: i, text: monLabel(m) })); });
+    const st = $("fState");
+    st.appendChild(h("option", { value: "", text: "All states" }));
+    model.dims.states.map((code, i) => [code, i]).sort((a, b) => (UF[a[0]] || a[0]).localeCompare(UF[b[0]] || b[0]))
+      .forEach(([code, i]) => st.appendChild(h("option", { value: i, text: UF[code] ? UF[code] + " (" + code + ")" : code })));
+    const ct = $("fCat");
+    ct.appendChild(h("option", { value: "", text: "All categories" }));
+    model.dims.categories.map((c, i) => [c, i]).sort((a, b) => a[0].localeCompare(b[0]))
+      .forEach(([c, i]) => ct.appendChild(h("option", { value: i, text: catName(c) })));
+  }
+  function syncControls() {
+    $("fFrom").value = F.from; $("fTo").value = F.to;
+    $("fState").value = F.state == null ? "" : F.state;
+    $("fCat").value = F.category == null ? "" : F.category;
+    const p = Object.keys(PRESETS).find((k) => PRESETS[k][0] === F.from && PRESETS[k][1] === F.to);
+    $("fPreset").value = p || "custom";
+  }
+  function writeHash() {
+    const q = [];
+    if (F.from !== 0) q.push("from=" + model.months[F.from]);
+    if (F.to !== LAST) q.push("to=" + model.months[F.to]);
+    if (F.state != null) q.push("state=" + model.dims.states[F.state]);
+    if (F.category != null) q.push("category=" + model.dims.categories[F.category]);
+    history.replaceState(null, "", "#" + active + (q.length ? "?" + q.join("&") : ""));
+  }
+  function readHash() {
+    const raw = location.hash.slice(1);
+    const [tab, query] = raw.split("?");
+    if (TABS.some((t) => t[0] === tab)) active = tab;
+    // the URL is the full filter state: anything not in it goes back to the default
+    F.from = 0; F.to = LAST; F.state = null; F.category = null;
+    if (query) query.split("&").forEach((kv) => {
+      const [k, v] = kv.split("=").map(decodeURIComponent);
+      if (k === "from" && mi(v) >= 0) F.from = mi(v);
+      if (k === "to" && mi(v) >= 0) F.to = mi(v);
+      if (k === "state" && model.dims.states.indexOf(v) >= 0) F.state = model.dims.states.indexOf(v);
+      if (k === "category" && model.dims.categories.indexOf(v) >= 0) F.category = model.dims.categories.indexOf(v);
+    });
+    if (F.from > F.to) [F.from, F.to] = [F.to, F.from];
+  }
+  function onFilter() {
+    if (F.from > F.to) [F.from, F.to] = [F.to, F.from];
+    syncControls(); writeHash();
+    document.body.style.cursor = "progress";
+    requestAnimationFrame(() => { compute(); rendered.clear(); renderScope(); renderActive(); document.body.style.cursor = ""; });
+  }
+  function bindControls() {
+    $("fPreset").addEventListener("change", (e) => { const p = PRESETS[e.target.value]; if (p) { F.from = p[0]; F.to = p[1]; onFilter(); } else $("fFrom").focus(); });
+    $("fFrom").addEventListener("change", (e) => { F.from = +e.target.value; onFilter(); });
+    $("fTo").addEventListener("change", (e) => { F.to = +e.target.value; onFilter(); });
+    $("fState").addEventListener("change", (e) => { F.state = e.target.value === "" ? null : +e.target.value; onFilter(); });
+    $("fCat").addEventListener("change", (e) => { F.category = e.target.value === "" ? null : +e.target.value; onFilter(); });
+    $("fReset").addEventListener("click", () => { F.from = 0; F.to = LAST; F.state = null; F.category = null; onFilter(); });
+  }
+  function scopeText() {
+    const parts = [monLabel(model.months[F.from]) + (F.from === F.to ? "" : " – " + monLabel(model.months[F.to]))];
+    if (F.state != null) parts.push(stName(model.dims.states[F.state]));
+    if (F.category != null) parts.push(catName(model.dims.categories[F.category]));
+    return parts.join(" · ");
+  }
+  function renderScope() {
+    const el = $("scope");
+    el.textContent = "";
+    if (!R.k.orders) { el.appendChild(h("b", { text: "No orders" })); el.appendChild(document.createTextNode(" match these filters")); return; }
+    el.appendChild(h("b", { text: int(R.k.orders) + " orders · " + money(R.k.revenue) }));
+    el.appendChild(h("br"));
+    el.appendChild(document.createTextNode(scopeText()));
+    $("ovScopeTag").textContent = F.from === 0 && F.to === LAST && F.state == null && F.category == null ? "all data" : "filtered";
+  }
+
+  /* ---------- tabs ---------- */
+  function buildTabs() {
+    const nav = $("tabs");
+    TABS.forEach(([key, label]) => {
+      const b = h("button", { role: "tab", id: "t-" + key, "aria-controls": "tab-" + key, type: "button", text: label });
+      b.addEventListener("click", () => showTab(key));
+      nav.appendChild(b);
+    });
+    nav.addEventListener("keydown", (e) => {
+      const i = TABS.findIndex((t) => t[0] === active);
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        const n = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length][0];
+        showTab(n); $("t-" + n).focus();
+      }
+    });
+    document.querySelectorAll("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showTab(a.dataset.goto); window.scrollTo({ top: 0 }); }));
+  }
+  function showTab(key) {
+    active = key;
+    TABS.forEach(([k]) => {
+      $("tab-" + k).hidden = k !== key;
+      const b = $("t-" + k);
+      b.setAttribute("aria-selected", String(k === key));
+      b.tabIndex = k === key ? 0 : -1;
+    });
+    writeHash();
+    renderActive();
+  }
+  function renderActive() {
+    hideTip();
+    if (rendered.has(active)) return;
+    const panel = $("tab-" + active);
+    const emptyId = "empty-" + active;
+    const old = $(emptyId); if (old) old.remove();
+    if (!R.k.orders && active !== "method" && active !== "sellers") {
+      [...panel.children].forEach((c) => (c.style.display = "none"));
+      panel.appendChild(h("div", { class: "empty card", id: emptyId, text: "No delivered orders match these filters. Try a wider period, or another state or category." }));
+      return;
+    }
+    [...panel.children].forEach((c) => (c.style.display = ""));
+    (RENDER[active] || (() => {}))();
+    rendered.add(active);
+  }
+
+  /* ================= decisions model ================= */
+  // states need enough orders for a stable late rate: 500 on the full data (as in q3_late_rate_by_state), 50 when filtered
+  const minStateOrders = () => (F.from === 0 && F.to === LAST && F.category == null ? 500 : 50);
+  function decisionData() {
+    const k = R.k, d = R.del, months = F.to - F.from + 1;
+    const lateMax = Math.max(0, Math.floor((k.lateRate || 0) * 10) / 10);
+    W.late = Math.min(W.late, lateMax);
+    const dl = M.whatIfDelivery(k, d, W.late);
+    const rt = M.whatIfRetention(k, W.pp, months);
+    const sl = M.whatIfSellers(DATA.sellers.segments, W.sellers / 100);
+    const ins = M.whatIfInstallments(R.pay, W.uplift);
+    const worst = R.states.rows.filter((r) => r.ordersWithDate >= minStateOrders()).sort((a, b) => b.lateRate - a.lateRate).slice(0, 3);
+    const top10Sellers = DATA.sellers.deciles.find((x) => x.decile === 1);
+    const instFull = R.pay.inst[0], inst10 = R.pay.inst[4];
+    return [
+      {
+        id: "late", prio: "P1", color: "var(--p1)", owner: "Logistics & operations",
+        title: "Make the delivery promise reliable",
+        why: "Late delivery is the clearest driver of bad reviews in the data, and operations can fix it.",
+        evidence: [
+          [p1(k.lateRate), "orders arrive late"],
+          [stars(d.late.avgReview) + " vs " + stars(d.onTime.avgReview), "late vs on-time reviews"],
+          [p1(d.late.lowShare) + " vs " + p1(d.onTime.lowShare), "1–2★ share, late vs on time"],
+          [worst.length ? worst.map((w) => w.state + " " + p1(w.lateRate)).join(", ") : "–", "worst states (" + minStateOrders() + "+ orders)"],
+        ],
+        actions: [
+          "Plan carrier capacity before Black Friday: the late rate hit 12.4% for Nov 2017 orders and 19.0% for Mar 2018 (all data).",
+          "Recalibrate the estimated delivery date by state where the late rate is above 10%, rather than promising the same window everywhere.",
+          "Track the late rate weekly by state and by seller, with an alert threshold.",
+        ],
+        slider: { key: "late", label: "Target late rate", min: 0, max: lateMax, step: 0.1, fmt: p1 },
+        out: [[int(dl.avoidedLate), "late orders avoided"], [int(dl.fewerLow), "fewer 1–2★ reviews"], [stars(dl.newAvg), "average review (now " + stars(k.avgReview) + ")"]],
+        headline: int(dl.fewerLow) + " fewer 1–2★ reviews",
+        caveat: "Assumes orders that become on time are reviewed like today's on-time orders. Correlation, not a controlled test.",
+      },
+      {
+        id: "ret", prio: "P1", color: "var(--p1)", owner: "CRM & marketing",
+        title: "Launch a retention program",
+        why: "Growth depends almost entirely on new customers, and revenue stopped growing in 2018.",
+        evidence: [
+          [p1(k.repeatRate), "customers ever bought twice"],
+          [p1(k.repeatRevenueShare), "revenue from repeat customers"],
+          [p2(DATA.retention.curve[0].pct), "return in month 1 (all data)"],
+          [int(DATA.retention.medianDaysTo2nd) + " days", "median time to 2nd order (all data)"],
+        ],
+        actions: [
+          "Post-purchase email and push sequence around days 30, 60 and 75, matching the median 74-day repurchase gap.",
+          "Cross-sell inside the top categories (bed & bath, health & beauty, sports) with a second-order voucher.",
+          "Report repeat rate by monthly cohort, so the effect of the program can be measured.",
+        ],
+        slider: { key: "pp", label: "Extra repeat customers (percentage points)", min: 0, max: 5, step: 0.5, fmt: (v) => "+" + nf1.format(v) + " pp" },
+        out: [[int(rt.extraCustomers), "customers buying again"], [money(rt.extraRevenue), "extra revenue (1 more order each)"], [p1(rt.newRepeatRate), "new repeat rate"]],
+        headline: money(rt.extraRevenue) + " extra revenue",
+        caveat: "Uses the current AOV and one extra order per customer, over the selected " + months + "-month period. Doesn't include campaign costs.",
+      },
+      {
+        id: "sel", prio: "P2", color: "var(--p2)", owner: "Seller success / marketplace ops",
+        title: "Manage at-risk sellers, protect the top ones",
+        why: "A small group of sellers causes many of the bad experiences, while the top 10% carry most of the revenue.",
+        evidence: [
+          [int(sl.sellers) + " sellers", "flagged at risk (all data)"],
+          [money(DATA.sellers.segments["At risk"].revenue), "revenue they handle"],
+          [p1(sl.atRiskLate) + " vs " + p1(sl.platformLate), "their late rate vs platform"],
+          [p1(top10Sellers.share), "revenue from the top 10% of sellers"],
+        ],
+        actions: [
+          "Put at-risk sellers on a 60-day improvement plan: late-shipment alerts and a review-score target.",
+          "Limit visibility (or delist) sellers who miss the target twice.",
+          "Give top performers priority support and better visibility in search.",
+        ],
+        slider: { key: "sellers", label: "Share of at-risk sellers brought to the platform's late rate", min: 0, max: 100, step: 10, fmt: (v) => nf0.format(v) + "%" },
+        out: [[int(sl.avoidedLate), "late seller-orders avoided"], [money(sl.revenueCovered), "revenue on improved sellers"], [p1(sl.platformLate), "platform late rate per seller-order (target)"]],
+        headline: int(sl.avoidedLate) + " late orders avoided (all data)",
+        caveat: "Seller panels use all data. In orders with several sellers, every seller gets the order's delay.",
+      },
+      {
+        id: "inst", prio: "P3", color: "var(--p3)", owner: "Product & payments",
+        title: "Test installment messaging. Don't assume it works.",
+        why: "Big baskets go with installments, but the data can't show that installments cause bigger baskets.",
+        evidence: [
+          [p1(R.pay.ccShare), "orders paid by credit card"],
+          [p1(R.pay.multiInstallmentShare), "of card orders use 2+ installments"],
+          [money(instFull.aov) + " → " + money(inst10.aov), "AOV: paid in full → 10+ installments"],
+          ["r = " + (R.pay.corr == null ? "–" : R.pay.corr.toFixed(2)), "installments vs order value"],
+        ],
+        actions: [
+          "Run an A/B test that shows the interest-free installment price on high-ticket product pages.",
+          "Primary metric: AOV. Guardrails: conversion rate and payment defaults.",
+          "Keep interest-free installments for high-ticket categories while the test runs.",
+        ],
+        slider: { key: "uplift", label: "AOV uplift the test might show (hypothetical)", min: 0, max: 10, step: 0.5, fmt: (v) => nf1.format(v) + "%" },
+        out: [[money(ins.revenueAtStake), "revenue at stake on card orders"], [money(R.pay.ccRevenue), "card revenue in selection"]],
+        headline: "Run an A/B test",
+        caveat: "The uplift is a scenario, not an estimate. Only a test can measure the real effect.",
+      },
+    ];
+  }
+
+  /* ================= renderers per tab ================= */
+  const RENDER = {};
+
+  function monthlyRows(valueKey, fmt, extra) {
+    return R.monthly.map((r) => ({
+      label: monLabel(r.month), short: monShort(r.month), value: r[valueKey],
+      color: r.partial ? "var(--s1-soft)" : (extra && extra(r)) || "var(--s1)",
+      tip: { title: monLabel(r.month) + (r.partial ? " (partial month)" : ""), rows: [["revenue", money(r.revenue)], ["orders", int(r.orders)], ["AOV", money(r.aov)], ["MoM revenue", signed(r.revenueMoM, p1)], ["YoY revenue", signed(r.revenueYoY, p1)]] },
+    }));
+  }
+
+  RENDER.overview = function () {
+    const k = R.k, y = R.yoy;
+    $("ovRevenue").textContent = money(k.revenue);
+    $("ovRevenueSub").textContent = int(k.orders) + " delivered orders · AOV " + moneyFull(k.aov);
+    const yoyEl = $("ovYoy"); yoyEl.textContent = "";
+    if (y.rev2017 && y.rev2018) {
+      yoyEl.appendChild(h("b", { class: y.revenueGrowth >= 0 ? "up" : "down", text: signed(y.revenueGrowth, p1) }));
+      yoyEl.appendChild(document.createTextNode(" revenue, Jan–Aug 2018 vs Jan–Aug 2017 (" + money(y.rev2017) + " → " + money(y.rev2018) + "). AOV " + money(y.aov2017) + " → " + money(y.aov2018) + "."));
+    }
+    const peakIdx = R.monthly.reduce((b, r, i, a) => (r.revenue > a[b].revenue ? i : b), 0);
+    columns($("ovMonthly"), monthlyRows("revenue", money, (r) => null).map((r, i) => (i === peakIdx && R.monthly.length > 1 ? Object.assign(r, { topLabel: money(R.monthly[i].revenue) }) : r)), { height: 230, yFmt: (v) => money(v, 1), aria: "Monthly revenue" });
+    tiles($("ovTiles"), [
+      { label: "Orders", value: int(k.orders), note: R.yoy.orders2017 ? signed(R.yoy.ordersGrowth, p1) + " YoY (Jan–Aug)" : "" },
+      { label: "Average order value", value: moneyFull(k.aov) },
+      { label: "Customers", value: int(k.customers), note: "unique people" },
+      { label: "Repeat customers", value: p1(k.repeatRate), note: "bought 2+ times" },
+      { label: "Late deliveries", value: p1(k.lateRate), note: "after the estimated date" },
+      { label: "Average review", value: stars(k.avgReview), note: p1(k.lowReviewShare) + " are 1–2★" },
+    ]);
+    // findings
+    const d = R.del, c = R.cats, st = R.states;
+    const selCat = F.category != null ? model.dims.categories[F.category] : null;
+    const topCat = c.rows[0];
+    const topState = st.rows[0];
+    const f = $("ovFindings"); f.textContent = "";
+    const li = (parts) => { const l = h("li"); parts.forEach((p) => l.appendChild(typeof p === "string" ? document.createTextNode(p) : p)); f.appendChild(l); };
+    if (y.rev2017 && y.rev2018) li([h("b", { text: "Growth came from more orders, not bigger baskets. " }), "Jan–Aug 2018 revenue was " + nf1.format(y.multiple) + "× Jan–Aug 2017 while AOV moved only from " + money(y.aov2017) + " to " + money(y.aov2018) + "."]);
+    else li([h("b", { text: "Revenue: " }), money(k.revenue) + " from " + int(k.orders) + " orders, AOV " + moneyFull(k.aov) + "."]);
+    if (d.late.orders) li([h("b", { text: "Late deliveries hurt ratings. " }), p1(k.lateRate) + " of orders arrived late; they average " + stars(d.late.avgReview) + " vs " + stars(d.onTime.avgReview) + " on time, and " + p1(d.late.lowShare) + " of them get 1–2★ (vs " + p1(d.onTime.lowShare) + ")."]);
+    li([h("b", { text: "Customers rarely come back. " }), "Only " + p1(k.repeatRate) + " of " + int(k.customers) + " customers bought more than once, and repeat customers bring " + p1(k.repeatRevenueShare) + " of revenue."]);
+    // the breakdowns ignore their own filter, so a selected state/category can be placed among the rest
+    const selCatRow = F.category != null ? c.rows.find((r) => r.c === F.category) : null;
+    const selStRow = F.state != null ? st.rows.find((r) => r.s === F.state) : null;
+    const catPart = selCatRow
+      ? catName(selCatRow.category) + " is #" + selCatRow.rank + " of " + c.count + " categories with " + p1(selCatRow.share) + " of revenue (" + c.n80 + " categories make 80%)"
+      : c.n80 + " of " + c.count + " categories make 80% of revenue (top: " + catName(topCat.category) + ", " + p1(topCat.share) + ")";
+    const stPart = selStRow
+      ? stName(selStRow.state) + " is #" + selStRow.rank + " of " + st.rows.length + " states with " + p1(selStRow.share) + " of revenue"
+      : stName(topState.state) + " brings in " + p1(topState.share) + " of revenue";
+    li([h("b", { text: "Revenue is concentrated. " }), catPart + "; " + stPart + "."]);
+    // decisions summary
+    const box = $("ovDecisions"); box.textContent = "";
+    decisionData().forEach((dd) => {
+      box.appendChild(h("div", { class: "dec-row" }, [
+        h("span", { class: "prio" }, [h("i", { style: "background:" + dd.color }), dd.prio]),
+        h("div", {}, [h("div", { class: "t", text: dd.title }), h("div", { class: "o", text: dd.owner })]),
+        h("div", { class: "imp", text: dd.headline }),
+      ]));
+    });
+  };
+
+  RENDER.decisions = function () {
+    const wrap = $("decCards"); wrap.textContent = "";
+    const build = () => decisionData();
+    build().forEach((dd) => {
+      const card = h("article", { class: "card decision", id: "dec-" + dd.id });
+      wrap.appendChild(card);
+      const draw = () => {
+        const cur = build().find((x) => x.id === dd.id);
+        card.textContent = "";
+        card.appendChild(h("div", { class: "head" }, [
+          h("div", {}, [h("span", { class: "prio" }, [h("i", { style: "background:" + cur.color }), cur.prio + " · " + cur.owner]), h("h2", { text: cur.title })]),
+        ]));
+        card.appendChild(h("p", { class: "small muted", text: cur.why, style: "margin:0" }));
+        const ev = h("div", { class: "evidence" });
+        cur.evidence.forEach(([v, l]) => ev.appendChild(h("div", {}, [h("b", { text: v }), h("span", { text: l })])));
+        card.appendChild(ev);
+        card.appendChild(h("h3", { text: "Actions" }));
+        card.appendChild(h("ul", {}, cur.actions.map((a) => h("li", { text: a }))));
+        const sl = cur.slider;
+        const wi = h("div", { class: "whatif" });
+        const valB = h("b", { text: sl.fmt(W[sl.key]) });
+        const inputId = "sl-" + cur.id;
+        wi.appendChild(h("label", { for: inputId }, [h("span", { text: "What if · " + sl.label }), valB]));
+        const input = h("input", { type: "range", id: inputId, min: sl.min, max: sl.max, step: sl.step, value: W[sl.key] });
+        const out = h("div", { class: "out" });
+        const fillOut = (o) => { out.textContent = ""; o.forEach(([v, l]) => out.appendChild(h("div", {}, [h("b", { text: v }), document.createTextNode(l)]))); };
+        fillOut(cur.out);
+        input.addEventListener("input", () => {
+          W[sl.key] = +input.value;
+          valB.textContent = sl.fmt(W[sl.key]);
+          fillOut(build().find((x) => x.id === dd.id).out);
+          rendered.delete("overview");
+        });
+        wi.appendChild(input); wi.appendChild(out);
+        card.appendChild(wi);
+        card.appendChild(h("p", { class: "caveat", text: cur.caveat }));
+      };
+      draw();
+    });
+  };
+
+  RENDER.revenue = function () {
+    const k = R.k, y = R.yoy, rows = R.monthly;
+    // compound monthly growth between the first and last complete month in range
+    const full = rows.filter((r) => !r.partial && r.revenue > 0);
+    const cmgr = full.length >= 2 ? (Math.pow(full[full.length - 1].revenue / full[0].revenue, 1 / (full.length - 1)) - 1) * 100 : null;
+    const best = rows.reduce((b, r) => (b == null || r.revenue > b.revenue ? r : b), null);
+    tiles($("revTiles"), [
+      { label: "Revenue", value: money(k.revenue), note: scopeText() },
+      { label: "Jan–Aug 2018 vs 2017", value: y.rev2017 ? signed(y.revenueGrowth, p1) : "–", note: y.rev2017 ? money(y.rev2017) + " → " + money(y.rev2018) : "needs both years", noteClass: "" },
+      { label: "Biggest month", value: best ? monLabel(best.month) : "–", note: best ? money(best.revenue) + " · " + signed(best.revenueMoM, p1) + " MoM" : "" },
+      { label: "Compound monthly growth", value: signed(cmgr, p1), note: full.length >= 2 ? monShort(full[0].month) + " → " + monShort(full[full.length - 1].month) + ", complete months" : "needs 2+ complete months" },
+    ]);
+    const lg = $("revLegend"); lg.textContent = "";
+    lg.appendChild(h("span", {}, [h("i", { style: "background:var(--s1)" }), "Revenue"]));
+    lg.appendChild(h("span", {}, [h("i", { class: "line", style: "background:var(--ink);opacity:.75" }), "3-month moving average"]));
+    if (rows.some((r) => r.partial)) lg.appendChild(h("span", {}, [h("i", { style: "background:var(--s1-soft)" }), "Partial month (2016)"]));
+    columns($("revChart"), monthlyRows("revenue"), { height: 280, yFmt: (v) => money(v, 1), line: rows.map((r) => r.revenue3m), aria: "Revenue by month" });
+    columns($("ordChart"), rows.map((r) => ({ label: monLabel(r.month), short: monShort(r.month), value: r.orders, color: r.partial ? "var(--s1-soft)" : "var(--s1)", tip: { title: monLabel(r.month), rows: [["orders", int(r.orders)], ["MoM orders", signed(r.ordersMoM, p1)]] } })), { height: 220, aria: "Orders by month" });
+    line($("aovChart"), rows.filter((r) => !r.partial).map((r) => ({ label: monLabel(r.month), short: monShort(r.month), value: r.aov })), { height: 220, yFmt: (v) => "R$" + nf0.format(v), labelFmt: moneyFull, name: "AOV", aria: "Average order value by month", ml: 52 });
+    table($("revTable"), [
+      { key: "month", label: "Month", fmt: (v) => monLabel(v) }, { key: "orders", label: "Orders", num: true, fmt: int },
+      { key: "revenue", label: "Revenue", num: true, fmt: moneyFull }, { key: "aov", label: "AOV", num: true, fmt: moneyFull },
+      { key: "revenueMoM", label: "MoM %", num: true, fmt: (v) => signed(v, p1) }, { key: "revenueYoY", label: "YoY %", num: true, fmt: (v) => signed(v, p1) },
+      { key: "revenue3m", label: "3-mo avg", num: true, fmt: moneyFull }, { key: "running", label: "Running total", num: true, fmt: moneyFull },
+    ], rows);
+    const pk = R.peak;
+    $("peakTable").textContent = "";
+    $("peakTable").appendChild(h("p", { class: "small muted", text: "Median day in the selection: " + int(pk.medianDay) + " orders." }));
+    const holder = h("div"); $("peakTable").appendChild(holder);
+    table(holder, [
+      { key: "rank", label: "#", num: true }, { key: "day", label: "Date", fmt: (v) => { const dt = new Date(v + "T00:00:00Z"); return dt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); } },
+      { key: "orders", label: "Orders", num: true, fmt: int }, { key: "x", label: "× median day", num: true, fmt: (v) => nf1.format(v) + "×" }, { key: "revenue", label: "Revenue", num: true, fmt: moneyFull },
+    ], pk.top.map((r, i) => Object.assign({ rank: i + 1, x: r.orders / pk.medianDay }, r)), { barKey: "orders" });
+  };
+
+  let catShowAll = false;
+  RENDER.mix = function () {
+    const c = R.cats, st = R.states;
+    const selCat = F.category, selSt = F.state;
+    tiles($("mixTiles"), [
+      { label: "Categories for 80% of revenue", value: c.n80 + " of " + c.count, note: p1((100 * c.n80) / c.count) + " of categories" },
+      { label: "Top 10 categories", value: p1(c.top10Share), note: "of revenue" },
+      { label: "Top state", value: st.rows[0].state, note: p1(st.rows[0].share) + " of revenue · " + (UF[st.rows[0].state] || "") },
+      { label: "Top 3 states", value: p1(st.rows[2] ? st.rows[2].cumShare : st.rows[st.rows.length - 1].cumShare), note: st.rows.slice(0, 3).map((r) => r.state).join(" + ") },
+    ]);
+    $("catDesc").textContent = "Share of revenue" + (F.state != null ? " in " + stName(model.dims.states[F.state]) : "") + ". Labels show the cumulative share; ▸ marks the category where it passes 80%." + (selCat != null ? " Your selected category is highlighted." : "");
+    let rows = catShowAll ? c.rows : c.rows.slice(0, Math.max(15, c.n80));
+    if (selCat != null && !rows.some((r) => r.c === selCat)) { const extra = c.rows.find((r) => r.c === selCat); if (extra) rows = rows.concat([extra]); }
+    $("catMore").textContent = catShowAll ? "Show top categories only" : "Show all " + c.count + " categories";
+    $("catMore").onclick = () => { catShowAll = !catShowAll; rendered.delete("mix"); renderActive(); };
+    const catEl = $("catChart");
+    hbars(catEl, rows.map((r) => ({
+      label: (r.rank === c.n80 ? "▸ " : "") + catName(r.category), value: r.share,
+      valueText: p1(r.share) + "  · cum " + p1(r.cumShare),
+      color: selCat == null ? (r.rank <= c.n80 ? "var(--s1)" : "var(--s1-soft)") : (r.c === selCat ? "var(--s1)" : "var(--muted)"),
+      bold: r.c === selCat,
+      tip: { title: "#" + r.rank + " " + catName(r.category), rows: [["revenue", money(r.revenue)], ["share", p2(r.share)], ["cumulative", p1(r.cumShare)], ["orders", int(r.orders)]] },
+    })), { valW: 130, aria: "Revenue share by category" });
+    table($("catTable"), [
+      { key: "rank", label: "#", num: true }, { key: "category", label: "Category", fmt: catName }, { key: "orders", label: "Orders", num: true, fmt: int },
+      { key: "revenue", label: "Revenue", num: true, fmt: moneyFull }, { key: "share", label: "Share", num: true, fmt: p2 }, { key: "cumShare", label: "Cumulative", num: true, fmt: p1 },
+    ], c.rows, { highlight: (r) => r.c === selCat });
+    table($("stateTable"), [
+      { key: "state", label: "State", fmt: (v) => stName(v) }, { key: "revenue", label: "Revenue", num: true, fmt: (v) => money(v) },
+      { key: "share", label: "Share", num: true, fmt: p1 }, { key: "orders", label: "Orders", num: true, fmt: int },
+      { key: "aov", label: "AOV", num: true, fmt: (v) => money(v) }, { key: "lateRate", label: "Late", num: true, fmt: p1 }, { key: "avgReview", label: "Review", num: true, fmt: stars },
+    ], st.rows, { sortable: true, sortKey: "revenue", dir: -1, barKey: "revenue", highlight: (r) => r.s === selSt });
+  };
+
+  RENDER.delivery = function () {
+    const d = R.del, k = R.k;
+    tiles($("delTiles"), [
+      { label: "Late deliveries", value: p1(k.lateRate), note: int(k.lateOrders) + " of " + int(k.ordersWithDate) + " orders" },
+      { label: "Review when late", value: stars(d.late.avgReview), note: p1(d.late.lowShare) + " are 1–2★" },
+      { label: "Review on time or early", value: stars(d.onTime.avgReview), note: p1(d.onTime.lowShare) + " are 1–2★" },
+      { label: "Days to deliver", value: d.late.orders || d.onTime.orders ? nf1.format(((d.late.avgDays || 0) * d.late.orders + (d.onTime.avgDays || 0) * d.onTime.orders) / Math.max(1, d.late.orders + d.onTime.orders)) : "–", note: "late " + (d.late.avgDays == null ? "–" : nf1.format(d.late.avgDays)) + " vs on time " + (d.onTime.avgDays == null ? "–" : nf1.format(d.onTime.avgDays)) },
+      { label: "Correlation delay vs score", value: d.corr == null ? "–" : d.corr.toFixed(2), note: "Pearson r; bucket averages show the effect more clearly" },
+    ]);
+    const lateKeys = new Set(["l1", "l4", "l8"]);
+    columns($("bucketChart"), d.buckets.map((b) => ({
+      label: { early: "Early", ontime: "On the\nestimated day", l1: "1–3 days\nlate", l4: "4–7 days\nlate", l8: "8+ days\nlate" }[b.key] + (b.key === "early" ? "\n" : "") + "\n" + (b.orders ? nf0.format(b.lowShare) + "% 1–2★" : ""), value: b.avgReview || 0, color: lateKeys.has(b.key) ? "var(--s2)" : "var(--muted)",
+      topLabel: b.orders ? stars(b.avgReview) : "",
+      tip: { title: b.label, rows: [["avg review", stars(b.avgReview)], ["1–2★", p1(b.lowShare)], ["5★", p1(b.fiveShare)], ["orders", int(b.orders) + " (" + p1(b.share) + ")"]] },
+    })), { height: 290, mb: 54, scale: { max: 5, step: 1 }, yFmt: (v) => nf0.format(v) + "★", allLabels: true, labelW: 90, ml: 40, aria: "Average review by delivery timing" });
+    table($("bucketTable"), [
+      { key: "label", label: "Delivery" }, { key: "orders", label: "Orders", num: true, fmt: int }, { key: "share", label: "Share", num: true, fmt: p1 },
+      { key: "avgReview", label: "Avg review", num: true, fmt: stars }, { key: "lowShare", label: "1–2★", num: true, fmt: p1 }, { key: "fiveShare", label: "5★", num: true, fmt: p1 },
+    ], d.buckets);
+    const lm = R.lateMonth.filter((r) => r.month >= "2017-01" && r.orders >= 20);
+    line($("lateMonthChart"), lm.map((r) => ({ label: monLabel(r.month), short: monShort(r.month), value: r.lateRate, tipRows: [["late rate", p1(r.lateRate)], ["orders", int(r.orders)], ["avg days to deliver", r.avgDays == null ? "–" : nf1.format(r.avgDays)]] })),
+      { height: 250, yFmt: (v) => nf0.format(v) + "%", labelFmt: p1, ref: k.lateRate, refLabel: "selection avg " + p1(k.lateRate), aria: "Late rate by month" });
+    table($("lateMonthTable"), [{ key: "month", label: "Month", fmt: monLabel }, { key: "orders", label: "Orders", num: true, fmt: int }, { key: "lateRate", label: "Late rate", num: true, fmt: p1 }, { key: "avgDays", label: "Avg days", num: true, fmt: (v) => (v == null ? "–" : nf1.format(v)) }], lm);
+    const minN = minStateOrders();
+    const ls = R.states.rows.filter((r) => r.ordersWithDate >= minN).sort((a, b) => b.lateRate - a.lateRate);
+    $("lateStateDesc").textContent = "States with at least " + minN + " delivered orders in the selection, worst first. Orange = late rate above 10%; the gray bar is the overall rate." + (F.state != null ? " Your selected state is highlighted." : "");
+    hbars($("lateStateChart"), [{ label: "All states (selection)", value: k.lateRate, valueText: p1(k.lateRate), color: "var(--muted)", bold: true }].concat(ls.map((r) => ({
+      label: stName(r.state), value: r.lateRate, valueText: p1(r.lateRate) + " · " + stars(r.avgReview),
+      color: F.state == null ? (r.lateRate > 10 ? "var(--s2)" : "var(--s1)") : (r.s === F.state ? "var(--s2)" : "var(--muted)"), bold: r.s === F.state,
+      tip: { title: stName(r.state), rows: [["late rate", p1(r.lateRate)], ["avg review", stars(r.avgReview)], ["avg days to deliver", nf1.format(r.avgDays)], ["orders", int(r.ordersWithDate)]] },
+    }))), { valW: 100, rowH: 22, aria: "Late rate by state" });
+  };
+
+  RENDER.customers = function () {
+    const k = R.k;
+    tiles($("custTiles"), [
+      { label: "Customers", value: int(k.customers), note: "unique people in the selection" },
+      { label: "Bought 2+ times", value: p1(k.repeatRate), note: int(k.repeatCustomers) + " customers" },
+      { label: "Bought on 2+ different days", value: p1(k.repeatRateDays), note: "same-day orders are often one split basket" },
+      { label: "Revenue from repeat customers", value: p1(k.repeatRevenueShare) },
+      { label: "Median days to 2nd order", value: int(DATA.retention.medianDaysTo2nd), note: "all data" },
+    ]);
+    heatmap($("cohortChart"), DATA.cohorts);
+    const byC = {};
+    DATA.cohorts.forEach((c) => { (byC[c.cohort] = byC[c.cohort] || { cohort: c.cohort, size: c.size })["m" + c.m] = c.pct; });
+    table($("cohortTable"), [{ key: "cohort", label: "Cohort", fmt: monLabel }, { key: "size", label: "Size", num: true, fmt: int }].concat([1, 2, 3, 6, 9, 12].map((m) => ({ key: "m" + m, label: "M" + m, num: true, fmt: (v) => (v == null ? "–" : p2(v)) }))), Object.values(byC));
+    line($("curveChart"), DATA.retention.curve.map((r) => ({ label: "Month " + r.m, short: "M" + r.m, value: r.pct, tipRows: [["came back", p2(r.pct)], ["cohorts included", int(r.cohorts)]] })),
+      { height: 210, yFmt: (v) => nf1.format(v) + "%", labelFmt: p2, minMax: 0.5, aria: "Average retention curve" });
+  };
+
+  RENDER.sellers = function () {
+    const seg = DATA.sellers.segments, dec = DATA.sellers.deciles;
+    const total = Object.values(seg).reduce((a, x) => a + x.revenue, 0);
+    const sl = M.whatIfSellers(seg, 1);
+    tiles($("selTiles"), [
+      { label: "Sellers", value: int(Object.values(seg).reduce((a, x) => a + x.sellers, 0)), note: "with delivered orders" },
+      { label: "Top 10% of sellers", value: p1(dec[0].share), note: "of revenue" },
+      { label: "Top performers", value: int(seg["Top performer"].sellers), note: p1((100 * seg["Top performer"].revenue) / total) + " of revenue" },
+      { label: "At risk", value: int(seg["At risk"].sellers), note: money(seg["At risk"].revenue) + " · late " + p1(sl.atRiskLate) },
+    ]);
+    columns($("decileChart"), dec.map((x) => ({ label: "D" + x.decile, value: x.share, topLabel: x.decile <= 2 || x.decile === 10 ? p1(x.share) : "", color: x.decile === 1 ? "var(--s1)" : "var(--s1-soft)", tip: { title: "Decile " + x.decile + (x.decile === 1 ? " (top 10%)" : ""), rows: [["revenue share", p1(x.share)], ["revenue", money(x.revenue)], ["sellers", int(x.sellers)]] } })),
+      { height: 240, yFmt: (v) => nf0.format(v) + "%", allLabels: true, ml: 44, aria: "Revenue share by seller decile" });
+    const draw = () => {
+      const q = $("sellerSearch").value.trim().toLowerCase();
+      const rows = DATA.sellers.atRisk.filter((r) => !q || r.seller.includes(q) || r.state.toLowerCase().includes(q) || (UF[r.state] || "").toLowerCase().includes(q));
+      table($("sellerTable"), [
+        { key: "seller", label: "Seller" }, { key: "state", label: "State" }, { key: "orders", label: "Orders", num: true, fmt: int },
+        { key: "revenue", label: "Revenue", num: true, fmt: moneyFull }, { key: "late", label: "Late", num: true, fmt: p1 }, { key: "review", label: "Review", num: true, fmt: stars }, { key: "rank", label: "Rev. rank", num: true },
+      ], rows, { sortable: true, sortKey: "revenue", dir: -1 });
+    };
+    $("sellerSearch").oninput = draw;
+    draw();
+  };
+
+  RENDER.payments = function () {
+    const p = R.pay;
+    const cc = p.types.find((t) => t.type === "credit_card");
+    tiles($("payTiles"), [
+      { label: "Credit card", value: p1(p.ccShare), note: "of orders" + (cc ? " · AOV " + money(cc.aov) : "") },
+      { label: "Card orders in installments", value: p1(p.multiInstallmentShare), note: "2 or more" },
+      { label: "AOV, paid in full", value: money(p.inst[0].aov), note: "1 installment" },
+      { label: "AOV, 10+ installments", value: money(p.inst[4].aov), note: p.inst[0].aov ? nf1.format(p.inst[4].aov / p.inst[0].aov) + "× paid in full" : "" },
+    ]);
+    table($("payTable"), [
+      { key: "type", label: "Type", fmt: (v) => v.replace("_", " ") }, { key: "orders", label: "Orders", num: true, fmt: int }, { key: "share", label: "Share", num: true, fmt: p1 },
+      { key: "revShare", label: "Revenue share", num: true, fmt: p1 }, { key: "aov", label: "AOV", num: true, fmt: moneyFull }, { key: "median", label: "Median", num: true, fmt: moneyFull }, { key: "avgInstallments", label: "Avg inst.", num: true, fmt: (v) => nf1.format(v) },
+    ], p.types, { barKey: "orders" });
+    $("instDesc").textContent = "Credit-card orders only. Correlation between installments and order value: r = " + (p.corr == null ? "–" : p.corr.toFixed(2)) + ". Averages sit well above medians because a few very large orders pull them up. Labels show the average; hover for the median.";
+    grouped($("instChart"), p.inst.map((b) => ({ label: b.label.replace(" (paid in full)", ""), sub: p1(b.share) + " of orders", a: b.aov, b: b.median, tip: { title: b.label + " installments", rows: [["average", moneyFull(b.aov)], ["median", moneyFull(b.median)], ["orders", int(b.orders) + " (" + p1(b.share) + ")"], ["revenue share", p1(b.revShare)]] } })),
+      { height: 270, yFmt: (v) => "R$" + nf0.format(v), labelFmt: (v) => "R$" + nf0.format(v), aria: "Order value by installments" });
+    table($("instTable"), [{ key: "label", label: "Installments" }, { key: "orders", label: "Orders", num: true, fmt: int }, { key: "share", label: "Share", num: true, fmt: p1 }, { key: "aov", label: "AOV", num: true, fmt: moneyFull }, { key: "median", label: "Median", num: true, fmt: moneyFull }, { key: "revShare", label: "Revenue share", num: true, fmt: p1 }], p.inst);
+  };
+
+  /* ================= theme ================= */
+  $("themeBtn").addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("olist-theme", root.dataset.theme); } catch (e) { /* storage blocked */ }
+    rendered.clear(); renderActive();
+  });
+  try { const t = localStorage.getItem("olist-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { /* ignore */ }
+
+  /* ================= boot ================= */
+  $("footer").textContent = "Data: " + DATA.meta.source + ". Built " + DATA.meta.built + " from SQL exports. Portfolio project by Mario Osama. Not affiliated with Olist.";
+  fillControls(); bindControls(); buildTabs(); readHash(); syncControls();
+  compute(); renderScope(); showTab(active);
+  let rt;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { rendered.clear(); renderActive(); }, 150); });
+  window.addEventListener("hashchange", () => { const prev = JSON.stringify(F); readHash(); syncControls(); if (JSON.stringify(F) !== prev) onFilter(); else showTab(active); });
+})();
+</script>
+</body>
+</html>

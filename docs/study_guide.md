@@ -258,3 +258,35 @@ Three kinds of checks. Be ready to describe them in interviews, because they sho
 | 8 | Show the fan-out bug on purpose, then fix it | 10 min |
 
 Check each answer by comparing with the numbers in `results/`.
+
+---
+
+## 15. The dashboard: how it works, and how to explain it
+
+**Why order-level data?** The `results/` tables are already aggregated, and you can't re-filter an
+aggregate. A "revenue by state" table can't tell you revenue by state *for one category*. So
+[`sql/91_dashboard_export.sql`](../sql/91_dashboard_export.sql) exports one row per delivered order
+(plus one row per order × category), and the browser re-aggregates whatever slice you pick. It's the same
+idea as Power BI: keep the facts at a fine grain, and compute measures at query time (Phase 3).
+
+**Where the numbers come from:** [`docs/assets/metrics.js`](assets/metrics.js) holds pure functions
+(`select`, `kpis`, `categories`, `delivery`…). Each one is a SQL query from this repo, rewritten as a loop.
+
+**How you know the browser is right:** `scripts/test_dashboard_metrics.js` runs the same JS in Node and
+compares 497 numbers with SQL: every Q1–Q6 result unfiltered, and 5 filter combinations computed by
+[`sql/92_dashboard_checks.sql`](../sql/92_dashboard_checks.sql). Interview line: *"I didn't trust my
+JavaScript, so I tested it against my SQL."*
+
+**Design choices to be ready to defend:**
+- Category filter = "orders containing that category, counting only that category's revenue". Otherwise
+  a filtered category total wouldn't add up to the category's real revenue.
+- Breakdowns ignore their own filter (the category chart ignores the category filter) and highlight the
+  selection, so you can still compare.
+- Cohorts and seller segments are **not** filtered. A seller's segment depends on their full history,
+  and cohorts cut by date get hard to read. The page labels these panels "All data, not filtered".
+- What-if sliders use observed averages. They size a decision; they don't forecast it. The installment card is
+  framed as an A/B test because correlation isn't causation.
+
+**Practise out loud (2 minutes):** open the dashboard, select Rio de Janeiro, and explain why its late
+rate (12%) matters more than Maranhão's (17%). RJ has about 17× the orders (12,350 vs 717), so it has far more unhappy
+customers in total.

@@ -43,7 +43,8 @@ SELECT 'handed to carrier before approval', COUNT(*)
 FROM orders WHERE order_delivered_carrier_date < order_approved_at
 UNION ALL
 SELECT 'delivered before purchase', COUNT(*)
-FROM orders WHERE order_delivered_customer_date < order_purchase_timestamp;
+FROM orders WHERE order_delivered_customer_date < order_purchase_timestamp
+ORDER BY 1;   -- UNION ALL has no guaranteed order; sort so reruns are identical
 
 -- 4. People vs customer_id (the repeat-customer trap)
 SELECT COUNT(*)                           AS customer_ids,
@@ -62,14 +63,16 @@ SELECT 'orders with no payment', COUNT(*)
 FROM orders o WHERE NOT EXISTS (SELECT 1 FROM order_payments p WHERE p.order_id = o.order_id)
 UNION ALL
 SELECT 'orders with no review', COUNT(*)
-FROM orders o WHERE NOT EXISTS (SELECT 1 FROM order_reviews r  WHERE r.order_id = o.order_id);
+FROM orders o WHERE NOT EXISTS (SELECT 1 FROM order_reviews r  WHERE r.order_id = o.order_id)
+ORDER BY 1;
 
 -- 6. Duplicates in reviews
 SELECT 'orders with more than one review' AS check_name, COUNT(*) AS n
 FROM (SELECT order_id FROM order_reviews GROUP BY order_id HAVING COUNT(*) > 1) x
 UNION ALL
 SELECT 'review_ids used on more than one order', COUNT(*)
-FROM (SELECT review_id FROM order_reviews GROUP BY review_id HAVING COUNT(*) > 1) x;
+FROM (SELECT review_id FROM order_reviews GROUP BY review_id HAVING COUNT(*) > 1) x
+ORDER BY 1;
 
 -- 7. Products: missing category and untranslated categories
 SELECT COUNT(*) FILTER (WHERE product_category_name IS NULL) AS products_without_category,
